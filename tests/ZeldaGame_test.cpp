@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 
@@ -82,6 +83,38 @@ TEST(ZeldaGameTest, FrameSkipMatchesSingleSteps) {
     g.reset();
     for (int i = 0; i < 400; ++i) g.step(RIGHT, 1);
     EXPECT_EQ(hash_frame(g.frame()), skipped);
+}
+
+TEST(ZeldaGameTest, MissingStateFileIsCreatedByBootSequence) {
+    REQUIRE_ASSETS();
+    const auto path = std::filesystem::temp_directory_path() / "nes_test_missing.state";
+    std::filesystem::remove(path);
+
+    ZeldaGame g;
+    ASSERT_TRUE(g.init("./lib/fceumm_libretro.so", "./roms/LegendofZelda.nes", path.string()));
+    EXPECT_TRUE(std::filesystem::exists(path));
+    EXPECT_GT(std::filesystem::file_size(path), 0u);
+    EXPECT_EQ(g.get_game_mode(), 0x05);  // Boot sequence reached normal play
+    EXPECT_EQ(g.get_health_halves(), 6);
+    std::filesystem::remove(path);
+}
+
+TEST(ZeldaGameTest, InvalidStateFileIsReplaced) {
+    REQUIRE_ASSETS();
+    const auto path = std::filesystem::temp_directory_path() / "nes_test_invalid.state";
+    std::ofstream(path, std::ios::binary) << "not a save state";
+
+    ZeldaGame g;
+    ASSERT_TRUE(g.init("./lib/fceumm_libretro.so", "./roms/LegendofZelda.nes", path.string()));
+    EXPECT_GT(std::filesystem::file_size(path), 16u);  // Overwritten with a real state
+    EXPECT_EQ(g.get_game_mode(), 0x05);
+    std::filesystem::remove(path);
+}
+
+TEST(ZeldaGameTest, MissingRomFails) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    EXPECT_FALSE(g.init("./lib/fceumm_libretro.so", "./roms/does_not_exist.nes"));
 }
 
 TEST(ZeldaGameTest, SecondInstanceThrows) {

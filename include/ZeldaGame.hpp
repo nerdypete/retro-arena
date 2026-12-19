@@ -167,8 +167,17 @@ public:
 
 
 private:
+    /// @name init() steps
+    /// @{
+    /// Reads the ROM file into rom_data_ and loads it into the core.
+    bool load_rom(const std::string& rom_path);
+    /// Restores the start state from @p state_path, or creates it if missing/invalid.
+    bool load_start_state(const std::string& state_path);
+    /// Runs the boot sequence, keeps the result in start_state_ and saves it to @p state_path.
+    bool create_start_state(const std::string& state_path);
     /// Presses through the title and file-select screens to reach gameplay.
     void run_boot_sequence();
+    /// @}
 
     /// @brief Placeholder reward.
     ///

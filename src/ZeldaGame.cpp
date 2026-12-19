@@ -46,52 +46,73 @@ ZeldaGame::ZeldaHudState ZeldaGame::hud_state() const {
 
 
 
-// TODO: I'm sure there is some refactoring for this init 
+namespace {
+    /// Reads a whole binary file into @p out. @return false if it can't be opened.
+    bool read_file(const std::string& path, std::vector<uint8_t>& out) {
+        std::ifstream in(path, std::ios::binary | std::ios::ate);
+        if (!in) return false;
+        out.resize(in.tellg());
+        in.seekg(0);
+        in.read(reinterpret_cast<char*>(out.data()), out.size());
+        return static_cast<bool>(in);
+    }
+
+    /// Writes @p data to a binary file. @return false on failure.
+    bool write_file(const std::string& path, const std::vector<uint8_t>& data) {
+        std::ofstream out(path, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(data.data()), data.size());
+        return static_cast<bool>(out);
+    }
+}  // namespace
+
 bool ZeldaGame::init(const std::string& core_path,
                      const std::string& rom_path,
                      const std::string& state_path) {
-    if (!core_.init(core_path)) {
-        return false;
-    }
+    if (!core_.init(core_path)) return false;
+    if (!load_rom(rom_path)) return false;
+    if (!load_start_state(state_path)) return false;
 
-    std::ifstream file(rom_path, std::ios::binary | std::ios::ate);
-    if (!file) {
+    reset();
+    return true;
+}
+
+bool ZeldaGame::load_rom(const std::string& rom_path) {
+    if (!read_file(rom_path, rom_data_)) {
         std::cerr << "Cannot open ROM: " << rom_path << "\n";
         return false;
     }
-    rom_data_.resize(file.tellg());
-    file.seekg(0);
-    file.read(reinterpret_cast<char*>(rom_data_.data()), rom_data_.size());
 
+    // The core keeps pointers into rom_data_, so it must outlive the game.
     retro_game_info info{rom_path.c_str(), rom_data_.data(), rom_data_.size(), nullptr};
     if (!core_.load_game(&info)) {
         std::cerr << "Failed to load ROM\n";
         return false;
     }
+    return true;
+}
 
-    std::ifstream state_in(state_path, std::ios::binary | std::ios::ate);
-    if (state_in) {
-        start_state_.resize(state_in.tellg());
-        state_in.seekg(0);
-        state_in.read(reinterpret_cast<char*>(start_state_.data()), start_state_.size());
-        if (!core_.unserialize(start_state_.data(), start_state_.size())) {
-            std::cerr << "Save state " << state_path << " is invalid; re-running boot sequence\n";
-            start_state_.clear();
-        }
+bool ZeldaGame::load_start_state(const std::string& state_path) {
+    if (read_file(state_path, start_state_)) {
+        if (core_.unserialize(start_state_.data(), start_state_.size())) return true;
+        std::cerr << "Save state " << state_path << " is invalid; re-running boot sequence\n";
+    }
+    return create_start_state(state_path);
+}
+
+bool ZeldaGame::create_start_state(const std::string& state_path) {
+    run_boot_sequence();
+
+    start_state_.resize(core_.serialize_size());
+    if (!core_.serialize(start_state_.data(), start_state_.size())) {
+        std::cerr << "Failed to serialize start state\n";
+        start_state_.clear();
+        return false;
     }
 
-    if (start_state_.empty()) {
-        run_boot_sequence();
-        start_state_.resize(core_.serialize_size());
-        if (!core_.serialize(start_state_.data(), start_state_.size())) {
-            std::cerr << "Failed to serialize start state\n";
-            return false;
-        }
-        std::ofstream(state_path, std::ios::binary)
-            .write(reinterpret_cast<const char*>(start_state_.data()), start_state_.size());
+    // Saving is only a cache for the next run, so a failure isn't fatal.
+    if (!write_file(state_path, start_state_)) {
+        std::cerr << "Warning: could not save start state to " << state_path << "\n";
     }
-
-    reset();
     return true;
 }
 
