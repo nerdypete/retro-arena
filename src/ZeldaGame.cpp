@@ -252,7 +252,10 @@ int ZeldaGame::health_halves() const {
 
 int ZeldaGame::max_health_halves() const {
     const uint8_t* ram = core_.system_ram();
-    return ram ? ((ram[RAM_HEARTS] >> 4) + 1) * 2 : 0;
+    if (ram)
+        return decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves;
+    else
+        return 0; 
 }
 
 void ZeldaGame::run_boot_sequence() {
