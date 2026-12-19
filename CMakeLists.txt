@@ -60,8 +60,9 @@ if(GTest_FOUND)
     enable_testing()
 
     add_executable(nes_tests
-        tests/nes_test.cpp
-        tests/zelda_test.cpp
+        tests/GameStreamer_test.cpp
+        tests/NesCore_test.cpp
+        tests/ZeldaGame_test.cpp
     )
     target_link_libraries(nes_tests PRIVATE
         nes_core
