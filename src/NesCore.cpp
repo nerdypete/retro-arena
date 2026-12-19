@@ -115,13 +115,13 @@ void NesCore::poke_ram(uint16_t memLocation, uint8_t newValue){
 
 uint8_t NesCore::peek_ram(uint16_t memLocation) const{
     if(memLocation > 0x7FF){
-        throw std::out_of_range("poke_ram: address out of NES RAM range (0x000-0x7FF)");
+        throw std::out_of_range("peek_ram: address out of NES RAM range (0x000-0x7FF)");
     }
 
     const uint8_t * ram = this->system_ram();
 
     if(ram==nullptr){
-        throw std::runtime_error("poke_ram: No Game Loaded!");
+        throw std::runtime_error("peek_ram: No Game Loaded!");
     }
 
     return ram[memLocation];

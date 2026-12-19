@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 #include "NesCore.hpp"
-#include "RamField.hpp"
 
 /// @brief Gives Zelda meaning to raw emulator state, and exposes an RL interface.
 ///
@@ -83,7 +82,7 @@ public:
         uint8_t sword = 0;          ///< Sword level.
         int health_halves = 0;      ///< Derived from $066F / $0670.
         int max_health_halves = 0;  ///< Heart containers * 2.
-        uint8_t rupees = 0;         ///< Rupee count.
+        uint8_t rubees = 0;         ///< Rupee count.
         uint8_t keys = 0;           ///< Key count.
         uint8_t bombs = 0;          ///< Bomb count.
         bool in_dungeon = false;    ///< level != 0.
@@ -136,19 +135,20 @@ public:
 
     /// @name Observation access
     /// @{
+        /// Direct access to the latest RGB24 framebuffer (256x240 for NES).
+        const std::vector<uint8_t>& frame() const { return core_.screen_rgb_; }
+        unsigned width() const { return core_.width_; }    ///< Frame width in pixels.
+        unsigned height() const { return core_.height_; }  ///< Frame height in pixels.
+        const uint8_t* ram() const { return core_.system_ram(); }  ///< Read-only system RAM.
 
-    /// Direct access to the latest RGB24 framebuffer (256x240 for NES).
-    const std::vector<uint8_t>& frame() const { return core_.screen_rgb_; }
-    unsigned width() const { return core_.width_; }    ///< Frame width in pixels.
-    unsigned height() const { return core_.height_; }  ///< Frame height in pixels.
-    const uint8_t* ram() const { return core_.system_ram(); }  ///< Read-only system RAM.
-
-    /// @return Display name for an enemy ID, or nullptr for unknown / non-enemy IDs.
-    static const char* enemy_name(uint8_t id);
-    /// @return Display name for a projectile ID, or nullptr if unknown.
-    static const char* proj_name(uint8_t id);
-    /// @brief Gathers Link's state, inventory, enemies and projectiles from RAM.
-    ZeldaHudState hud_state() const;
+        /// @return Display name for an enemy ID, or nullptr for unknown / non-enemy IDs.
+        static const char* enemy_name(uint8_t id);
+        /// @return Display name for a projectile ID, or nullptr if unknown.
+        static const char* proj_name(uint8_t id);
+        /// @brief Gathers Link's state, inventory, enemies and projectiles from RAM.
+        ZeldaHudState hud_state() const;
+        int get_level() const;
+        int get_screen() const;
     /// @}
 
 
@@ -161,6 +161,7 @@ public:
     /// @return Currently always 0.
     int set_health_halves(int halves);
     /// @}
+    
 
 
 private:
@@ -180,4 +181,10 @@ private:
 
     int prev_health_ = 0;            ///< Health at the previous frame, for compute_reward().
     std::bitset<256 * 10> visited_;  ///< Screens visited this episode, indexed level * 256 + screen.
+    std::size_t screen_key() const;
+    
+    static int partial_to_halves(uint8_t partial);
+    static int high_nibble(uint8_t hearts);
+    static int low_nibble(uint8_t hearts);
+
 };
