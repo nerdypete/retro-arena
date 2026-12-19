@@ -3,11 +3,9 @@
 #include "libretro.h"
 
 #include <cstdint>
-#include <exception>
 #include <fstream>
 #include <iostream>
 #include <algorithm>
-#include <stdexcept>
 
 const char* ZeldaGame::enemy_name(uint8_t id) {
     switch (id) {
