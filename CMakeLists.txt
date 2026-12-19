@@ -60,6 +60,7 @@ add_executable(nes_live
     src/nes_live.cpp
     include/GameWindow.hpp
     include/NesCanvas.hpp
+    include/RamField.hpp
 )
 target_include_directories(nes_live PRIVATE ${FLTK_INCLUDE_DIRS})
 target_link_libraries(nes_live PRIVATE nes_core ${FLTK_LIBRARIES})

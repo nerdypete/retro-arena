@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "NesCore.hpp"
+#include "RamField.hpp"
 
 /// @brief Gives Zelda meaning to raw emulator state, and exposes an RL interface.
 ///
@@ -34,18 +35,7 @@ public:
               const std::string& rom_path  = "./roms/LegendofZelda.nes",
               const std::string& state_path = "zelda_start.state");
 
-
-    /// @name Zelda RAM addresses
-    /// Verified against this ROM by playing until death.
-    /// @{
-    static constexpr uint16_t RAM_LEVEL        = 0x0010;  ///< 0 = overworld, 1..9 = dungeon
-    static constexpr uint16_t RAM_GAME_MODE    = 0x0012;  ///< 0x05 = normal play, 0x11 = dying
-    static constexpr uint16_t RAM_SCREEN       = 0x00EB;  ///< Current screen within the level
-    static constexpr uint16_t RAM_HEARTS       = 0x066F;  ///< hi nibble: containers-1, lo nibble: full hearts
-    static constexpr uint16_t RAM_PARTIAL      = 0x0670;  ///< 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
-    static constexpr uint8_t  MODE_DYING       = 0x11;    ///< RAM_GAME_MODE value while Link dies
-    /// @}
-
+     
     /// One active enemy, read from the object tables.
     struct EnemyInfo {
         uint8_t slot = 0;  ///< Object slot index.
@@ -159,6 +149,9 @@ public:
     /// @brief Gathers Link's state, inventory, enemies and projectiles from RAM.
     ZeldaHudState hud_state() const;
     /// @}
+
+
+    int get_game_mode() const;
 
     /// @name Changing the game
     /// @{

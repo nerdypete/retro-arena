@@ -1,5 +1,6 @@
 #include "ZeldaGame.hpp"
 #include "NesCore.hpp"
+#include "ZeldaRam.hpp"
 #include "libretro.h"
 
 #include <cstdint>
@@ -52,22 +53,22 @@ ZeldaGame::ZeldaHudState ZeldaGame::hud_state() const {
     const uint8_t* ram = core_.system_ram();
     if (!ram || core_.system_ram_size() < 0x0700) return s;
 
-    s.mode       = ram[RAM_GAME_MODE];
-    s.screen     = ram[RAM_SCREEN];
-    s.level      = ram[RAM_LEVEL];
-    s.x          = ram[0x0070];
-    s.y          = ram[0x0084];
-    s.dir        = ram[0x0098];
-    s.sword      = ram[0x0657];
-    s.bombs      = ram[0x0658];
-    s.rupees     = ram[0x066D];
-    s.keys       = ram[0x066E];
+    s.mode       = ram[ZeldaRam::GAME_MODE.address]; //ram[RAM_GAME_MODE];
+    s.screen     = ram[ZeldaRam::SCREEN.address];
+    s.level      = ram[ZeldaRam::LEVEL.address];
+    s.x          = ram[ZeldaRam::X.address];
+    s.y          = ram[ZeldaRam::Y.address];
+    s.dir        = ram[ZeldaRam::DIR.address];
+    s.sword      = ram[ZeldaRam::SWORD.address];
+    s.bombs      = ram[ZeldaRam::BOMBS.address];
+    s.rupees     = ram[ZeldaRam::RUPEES.address];
+    s.keys       = ram[ZeldaRam::KEYS.address];
 
-    ZeldaGame::HealthInfo hi = ZeldaGame::decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]); 
+    ZeldaGame::HealthInfo hi = ZeldaGame::decode_health(ram[ZeldaRam::HEARTS.address], ram[ZeldaRam::PARTIAL.address]); 
     s.health_halves = hi.current_halves;
     s.max_health_halves = hi.max_halves;
 
-    s.in_dungeon = (ram[RAM_LEVEL] != 0);
+    s.in_dungeon = (ram[ZeldaRam::LEVEL.address] != 0);
 
 
     s.enemy_count = 0;
@@ -173,8 +174,10 @@ void ZeldaGame::reset() {
     visited_.reset();
     const uint8_t* ram = core_.system_ram();
     
-    prev_health_ = decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves;
-    visited_.set((ram[RAM_LEVEL] % 10) * 256 + ram[RAM_SCREEN]);
+    prev_health_ = get_health_halves();
+
+    // TODO: make a getter or decoder for this info
+    visited_.set((ram[ZeldaRam::LEVEL.address] % 10) * 256 + ram[ZeldaRam::SCREEN.address]);
 }
 
 ZeldaGame::StepResult ZeldaGame::step(uint16_t buttons, int frames) {
@@ -196,25 +199,29 @@ float ZeldaGame::compute_reward() {
     const uint8_t* ram = core_.system_ram();
     float reward = 0.0f;
 
-    const int health = decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves; 
+    // const int health = decode_health(ram[HEARTS], ram[PARTIAL]).current_halves; 
+    const int health = get_health_halves();
     reward += static_cast<float>(health - prev_health_);
     prev_health_ = health;
 
     // Only count a screen once play has resumed there (mode 0x05), so the
     // scroll transition between screens doesn't count as a visit.
-    if (ram[RAM_GAME_MODE] == 0x05) {
-        const size_t key = (ram[RAM_LEVEL] % 10) * 256 + ram[RAM_SCREEN];
+    //TODO: this needs to be simplified and not access ram directly 
+
+    if (ram[ZeldaRam::GAME_MODE.address] == ZeldaMode::NORMAL.mode) {
+        //TODO: this needs to be simplified and not access ram directly 
+        const size_t key = (ram[ZeldaRam::LEVEL.address] % 10) * 256 + ram[ZeldaRam::SCREEN.address];
         if (!visited_.test(key)) {
             visited_.set(key);
             reward += 1.0f;
         }
     }
+
     return reward;
 }
 
 bool ZeldaGame::is_done() const {
-    const uint8_t* ram = core_.system_ram();
-    return ram && ram[RAM_GAME_MODE] == MODE_DYING;
+    return (get_game_mode() == ZeldaMode::DYING.mode); 
 }
 
 void ZeldaGame::run_boot_sequence() {
@@ -272,17 +279,23 @@ ZeldaGame::RawHealthBytes ZeldaGame::encode_health(int halves) {
     return {low_nibble, partial};
 }
 
+int ZeldaGame::get_game_mode() const {
+    return core_.peek_ram(ZeldaRam::GAME_MODE.address);
+    
+}
+
 int ZeldaGame::get_health_halves() const {
-    const uint8_t* ram = core_.system_ram();
-    return ram ? decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves : 0;
+    return decode_health(
+        core_.peek_ram(ZeldaRam::HEARTS.address), 
+        core_.peek_ram(ZeldaRam::PARTIAL.address)
+    ).current_halves;
 }
 
 int ZeldaGame::get_max_health_halves() const {
-    const uint8_t* ram = core_.system_ram();
-    if (ram)
-        return decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).max_halves;
-    else
-        return 0; 
+    return decode_health(
+        core_.peek_ram(ZeldaRam::HEARTS.address), 
+        core_.peek_ram(ZeldaRam::PARTIAL.address)
+    ).max_halves;
 }
 
 int ZeldaGame::set_health_halves(int halves) {
@@ -298,12 +311,12 @@ int ZeldaGame::set_health_halves(int halves) {
     const RawHealthBytes encoded = encode_health(halves);
 
     core_.poke_ram(
-        RAM_HEARTS, 
-        (core_.peek_ram(RAM_HEARTS) & 0xF0) | (encoded.hearts_low & 0x0F)
+        ZeldaRam::HEARTS.address, 
+        (core_.peek_ram(ZeldaRam::HEARTS.address) & 0xF0) | (encoded.hearts_low & 0x0F)
     );
 
     core_.poke_ram(
-        RAM_PARTIAL,
+        ZeldaRam::PARTIAL.address,
         encoded.partial
     );
   
