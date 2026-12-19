@@ -299,30 +299,15 @@ int ZeldaGame::set_health_halves(int halves) {
     // Get the encoded hearts
     const RawHealthBytes encoded = encode_health(halves);
 
-    try{
-        core_.poke_ram(
-            RAM_HEARTS, 
-            (core_.system_ram()[RAM_HEARTS] & 0xF0) | (encoded.hearts_low & core_.peek_ram(0x0F))
-        );
-    }catch (const std::out_of_range &e){
-        std::cerr << "Address error: " << e.what() << "\n";
-    }catch(const std::runtime_error &e){
-        std::cerr << "RAM error: " << e.what() << "\n";
-    }catch(const std::bad_exception &e){
-        std::cerr << "Unexpected error: " << e.what() << "\n";
-    }
+    core_.poke_ram(
+        RAM_HEARTS, 
+        (core_.peek_ram(RAM_HEARTS) & 0xF0) | (encoded.hearts_low & 0x0F)
+    );
 
-    try{
-        core_.poke_ram(
-            RAM_PARTIAL,
-            encoded.partial
-        );
-    }catch (const std::out_of_range &e){
-        std::cerr << "Address error: " << e.what() << "\n";
-    }catch(const std::runtime_error &e){
-        std::cerr << "poke_ram: RAM error: " << e.what() << "\n";
-    }catch(const std::bad_exception &e){
-        std::cerr << "Unexpected error: " << e.what() << "\n";
-    }
+    core_.poke_ram(
+        RAM_PARTIAL,
+        encoded.partial
+    );
+  
     return 0;
 }

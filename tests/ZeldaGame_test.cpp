@@ -2,7 +2,6 @@
 #include "ZeldaGame.hpp"
 
 #include <filesystem>
-// #include <iostream>
 #include <stdexcept>
 
 // These tests need the real core + ROM and must run from the project root.
