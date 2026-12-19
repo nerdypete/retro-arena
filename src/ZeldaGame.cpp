@@ -9,53 +9,38 @@
 #include <iostream>
 #include <algorithm>
 
-//TODO: Clean this up
 ZeldaGame::ZeldaHudState ZeldaGame::hud_state() const {
-
     ZeldaHudState s{};
-    const uint8_t* ram = core_.system_ram();
-    if (!ram || core_.system_ram_size() < 0x0700) return s;
+    if (!core_.system_ram()) return s;  // No game loaded yet
 
-    s.mode       = ram[ZeldaRam::GAME_MODE.address]; //ram[RAM_GAME_MODE];
-    s.screen     = ram[ZeldaRam::SCREEN.address];
-    s.level      = ram[ZeldaRam::LEVEL.address];
-    s.x          = ram[ZeldaRam::X.address];
-    s.y          = ram[ZeldaRam::Y.address];
-    s.dir        = ram[ZeldaRam::DIR.address];
-    s.sword      = ram[ZeldaRam::SWORD.address];
-    s.bombs      = ram[ZeldaRam::BOMBS.address];
-    s.rupees     = ram[ZeldaRam::RUPEES.address];
-    s.keys       = ram[ZeldaRam::KEYS.address];
+    s.mode   = get_game_mode();
+    s.screen = get_screen();
+    s.level  = get_level();
+    s.x      = get_x();
+    s.y      = get_y();
+    s.dir    = get_dir();
+    s.sword  = get_sword();
+    s.bombs  = get_bombs();
+    s.rupees = get_rupees();
+    s.keys   = get_keys();
+    s.in_dungeon = (s.level != 0);
 
-    const HealthInfo hi = get_health();
-    s.health_halves = hi.current_halves;
-    s.max_health_halves = hi.max_halves;
+    const HealthInfo health = get_health();
+    s.health_halves     = health.current_halves;
+    s.max_health_halves = health.max_halves;
 
-    s.in_dungeon = (ram[ZeldaRam::LEVEL.address] != 0);
+    for (uint8_t slot = ZeldaRam::FIRST_OBJ_SLOT; slot <= ZeldaRam::LAST_OBJ_SLOT; ++slot) {
+        const ObjectInfo obj = get_object(slot);
+        if (obj.id == 0) continue;  // Empty slot
 
-
-    s.enemy_count = 0;
-    s.proj_count = 0;
-    //TODO: make these simple lookups. not magic masks here
-    for (uint8_t i = 1; i <= 10; ++i) {
-        uint8_t id = ram[0x034F + i];
-        if (id == 0) continue;
-
-        if (ZeldaObjects::enemy_name(id) != nullptr) {
-            if (s.enemy_count < static_cast<int>(s.enemies.size())) {
-                s.enemies[s.enemy_count++] = {
-                    i, id, ram[0x0070 + i], ram[0x0084 + i], ram[0x0098 + i]
-                };
-            }
-        } else if (ZeldaObjects::projectile_name(id) != nullptr || (id >= 0x3A && id <= 0x5F)) {
-            if (s.proj_count < static_cast<int>(s.projectiles.size())) {
-                s.projectiles[s.proj_count++] = {
-                    i, id, ram[0x0070 + i], ram[0x0084 + i], ram[0x0098 + i]
-                };
-            }
+        if (ZeldaObjects::is_enemy(obj.id)) {
+            if (s.enemy_count < static_cast<int>(s.enemies.size()))
+                s.enemies[s.enemy_count++] = obj;
+        } else if (ZeldaObjects::is_projectile(obj.id)) {
+            if (s.proj_count < static_cast<int>(s.projectiles.size()))
+                s.projectiles[s.proj_count++] = obj;
         }
     }
-    
     return s;
 }
 
@@ -257,16 +242,29 @@ int ZeldaGame::low_nibble(uint8_t value) {
 //‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡                                               ‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡
 //‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡‡
 
-int ZeldaGame::get_level() const{
-    return core_.peek_ram(ZeldaRam::LEVEL.address);
+uint8_t ZeldaGame::read(const RamField& field, uint8_t slot) const {
+    return core_.peek_ram(field.address + slot);
 }
 
-int ZeldaGame::get_screen() const{
-    return core_.peek_ram(ZeldaRam::SCREEN.address);
-}
+int ZeldaGame::get_game_mode() const { return read(ZeldaRam::GAME_MODE); }
+int ZeldaGame::get_level() const     { return read(ZeldaRam::LEVEL); }
+int ZeldaGame::get_screen() const    { return read(ZeldaRam::SCREEN); }
+int ZeldaGame::get_x() const         { return read(ZeldaRam::X); }
+int ZeldaGame::get_y() const         { return read(ZeldaRam::Y); }
+int ZeldaGame::get_dir() const       { return read(ZeldaRam::DIR); }
+int ZeldaGame::get_sword() const     { return read(ZeldaRam::SWORD); }
+int ZeldaGame::get_bombs() const     { return read(ZeldaRam::BOMBS); }
+int ZeldaGame::get_rupees() const    { return read(ZeldaRam::RUPEES); }
+int ZeldaGame::get_keys() const      { return read(ZeldaRam::KEYS); }
 
-int ZeldaGame::get_game_mode() const {
-    return core_.peek_ram(ZeldaRam::GAME_MODE.address);
+ZeldaGame::ObjectInfo ZeldaGame::get_object(uint8_t slot) const {
+    return {
+        slot,
+        read(ZeldaRam::OBJ_TYPE, slot),
+        read(ZeldaRam::OBJ_X, slot),
+        read(ZeldaRam::OBJ_Y, slot),
+        read(ZeldaRam::OBJ_DIR, slot),
+    };
 }
 
 ZeldaGame::HealthInfo ZeldaGame::get_health() const {

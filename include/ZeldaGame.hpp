@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "NesCore.hpp"
+#include "RamField.hpp"
 
 /// @brief Gives Zelda meaning to raw emulator state, and exposes an RL interface.
 ///
@@ -35,23 +36,16 @@ public:
               const std::string& state_path = "zelda_start.state");
 
      
-    /// One active enemy, read from the object tables.
-    struct EnemyInfo {
+    /// One object slot, read from the object tables (see ZeldaRam::OBJ_TYPE).
+    struct ObjectInfo {
         uint8_t slot = 0;  ///< Object slot index.
-        uint8_t id = 0;    ///< Enemy type; see ZeldaObjects::enemy_name().
+        uint8_t id = 0;    ///< Object type; see ZeldaObjects.
         uint8_t x = 0;     ///< Screen X.
         uint8_t y = 0;     ///< Screen Y.
-        uint8_t dir = 0;   ///< Facing direction.
+        uint8_t dir = 0;   ///< Facing direction / direction of travel.
     };
-
-    /// One active projectile, read from the object tables.
-    struct ProjInfo {
-        uint8_t slot = 0;  ///< Object slot index.
-        uint8_t id = 0;    ///< Projectile type; see ZeldaObjects::projectile_name().
-        uint8_t x = 0;     ///< Screen X.
-        uint8_t y = 0;     ///< Screen Y.
-        uint8_t dir = 0;   ///< Direction of travel.
-    };
+    using EnemyInfo = ObjectInfo;  ///< An object whose id is an enemy.
+    using ProjInfo  = ObjectInfo;  ///< An object whose id is a projectile.
 
     /// Result of step().
     struct StepResult {
@@ -73,8 +67,8 @@ public:
 
     /// Snapshot of everything the HUD panel shows; built by hud_state().
     struct ZeldaHudState {
-        uint8_t mode = 0;           ///< Game mode (RAM_GAME_MODE).
-        uint8_t screen = 0;         ///< Current screen (RAM_SCREEN).
+        uint8_t mode = 0;           ///< Game mode (ZeldaRam::GAME_MODE).
+        uint8_t screen = 0;         ///< Current screen (ZeldaRam::SCREEN).
         uint8_t level = 0;          ///< 0 = overworld, 1..9 = dungeon
         uint8_t x = 0;              ///< Link's X.
         uint8_t y = 0;              ///< Link's Y.
@@ -143,12 +137,24 @@ public:
 
         /// @brief Gathers Link's state, inventory, enemies and projectiles from RAM.
         ZeldaHudState hud_state() const;
-        int get_level() const;
-        int get_screen() const;
     /// @}
 
-
+    /// @name Game state getters
+    /// Each reads one RAM field from ZeldaRam.
+    /// @{
     int get_game_mode() const;
+    int get_level() const;
+    int get_screen() const;
+    int get_x() const;       ///< Link's X.
+    int get_y() const;       ///< Link's Y.
+    int get_dir() const;     ///< Link's facing direction.
+    int get_sword() const;
+    int get_bombs() const;
+    int get_rupees() const;
+    int get_keys() const;
+    /// @brief Reads one object slot (ZeldaRam::FIRST_OBJ_SLOT..LAST_OBJ_SLOT).
+    ObjectInfo get_object(uint8_t slot) const;
+    /// @}
 
     /// @name Changing the game
     /// @{
@@ -178,6 +184,8 @@ private:
     int prev_health_ = 0;            ///< Health at the previous frame, for compute_reward().
     std::bitset<256 * 10> visited_;  ///< Screens visited this episode, indexed level * 256 + screen.
     std::size_t screen_key() const;
+    /// Reads @p field, offset by @p slot for the object tables.
+    uint8_t read(const RamField& field, uint8_t slot = 0) const;
     
     static int partial_to_halves(uint8_t partial);
     static int high_nibble(uint8_t hearts);

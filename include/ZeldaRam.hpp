@@ -16,7 +16,18 @@ namespace ZeldaRam {
     constexpr RamField BOMBS        = {"bombs",      0x0658};  ///< Link's BOMB(s) count
     constexpr RamField RUPEES       = {"rupees",     0x066D};  ///< Link's RUPEE(s) count
     constexpr RamField KEYS         = {"keys",       0x066E};  ///< Link's KEY(s) count
-    
+    /// @}
+
+    /// @name Object tables
+    /// One byte per object slot: read address + slot. Slot 0 is Link, so
+    /// OBJ_X / OBJ_Y / OBJ_DIR at slot 0 are the same bytes as X / Y / DIR.
+    /// @{
+    constexpr RamField OBJ_TYPE     = {"obj_type",   0x034F};  ///< Object type ID; 0 = empty slot
+    constexpr RamField OBJ_X        = {"obj_x",      0x0070};  ///< Object X coordinate on screen
+    constexpr RamField OBJ_Y        = {"obj_y",      0x0084};  ///< Object Y coordinate on screen
+    constexpr RamField OBJ_DIR      = {"obj_dir",    0x0098};  ///< Object direction
+    constexpr uint8_t  FIRST_OBJ_SLOT = 1;   ///< First enemy/projectile slot
+    constexpr uint8_t  LAST_OBJ_SLOT  = 10;  ///< Last enemy/projectile slot
     /// @}
 }
 

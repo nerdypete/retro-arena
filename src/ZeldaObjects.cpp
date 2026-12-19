@@ -60,3 +60,11 @@ const char* ZeldaObjects::projectile_name(uint8_t id) {
         default:   return nullptr; // Falls back to "Obj 0xXX" in on_tick()
     }
 }
+
+bool ZeldaObjects::is_enemy(uint8_t id) {
+    return enemy_name(id) != nullptr;
+}
+
+bool ZeldaObjects::is_projectile(uint8_t id) {
+    return projectile_name(id) != nullptr || (id >= 0x3A && id <= 0x5F);
+}

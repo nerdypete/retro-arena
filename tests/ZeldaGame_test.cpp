@@ -1,8 +1,10 @@
 #include <gtest/gtest.h>
 #include "ZeldaGame.hpp"
 
+#include <cstdio>
 #include <filesystem>
 #include <stdexcept>
+#include <string>
 
 // These tests need the real core + ROM and must run from the project root.
 #define REQUIRE_ASSETS()                                                     \
@@ -126,4 +128,83 @@ TEST(DecodeHealthTest, MaxFull){
     ZeldaGame::HealthInfo h = ZeldaGame::decode_health(0xFF, 0xFF);
     EXPECT_EQ(h.current_halves, 32);
     EXPECT_EQ(h.max_halves, 32);
+}
+
+// ---------------------------------------------------------------------------
+// hud_state() characterization tests: they record what hud_state() returned
+// before its refactor, so a later change can't alter it unnoticed.
+// ---------------------------------------------------------------------------
+namespace {
+    std::string dump_hud(const ZeldaGame::ZeldaHudState& s) {
+        std::string out;
+        char buf[128];
+        std::snprintf(buf, sizeof buf,
+            "mode=%02X screen=%02X level=%u x=%u y=%u dir=%u sword=%u "
+            "hp=%d/%d rupees=%u keys=%u bombs=%u dungeon=%d\n",
+            s.mode, s.screen, s.level, s.x, s.y, s.dir, s.sword,
+            s.health_halves, s.max_health_halves, s.rupees, s.keys, s.bombs,
+            s.in_dungeon);
+        out += buf;
+        for (int i = 0; i < s.enemy_count; ++i) {
+            const auto& e = s.enemies[i];
+            std::snprintf(buf, sizeof buf, "E slot=%u id=%02X x=%u y=%u dir=%u\n",
+                          e.slot, e.id, e.x, e.y, e.dir);
+            out += buf;
+        }
+        for (int i = 0; i < s.proj_count; ++i) {
+            const auto& p = s.projectiles[i];
+            std::snprintf(buf, sizeof buf, "P slot=%u id=%02X x=%u y=%u dir=%u\n",
+                          p.slot, p.id, p.x, p.y, p.dir);
+            out += buf;
+        }
+        return out;
+    }
+
+    // Same input script for every test below: walk up to screen 0x67, then
+    // alternate right/up among the Octoroks until Link dies (~step 340).
+    uint16_t hud_script(int i) { return i < 60 ? UP : (i % 2 ? RIGHT : UP); }
+
+    uint64_t fnv1a(const std::string& s) {
+        uint64_t h = 1469598103934665603ull;
+        for (unsigned char c : s) { h ^= c; h *= 1099511628211ull; }
+        return h;
+    }
+}  // namespace
+
+TEST(HudStateTest, StartState) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    ASSERT_TRUE(g.init());
+    EXPECT_EQ(dump_hud(g.hud_state()),
+        "mode=05 screen=77 level=0 x=120 y=141 dir=8 sword=0 "
+        "hp=6/6 rupees=0 keys=0 bombs=0 dungeon=0\n");
+}
+
+TEST(HudStateTest, EnemiesAndProjectiles) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    ASSERT_TRUE(g.init());
+    for (int i = 0; i <= 100; ++i) g.step(hud_script(i), 4);
+    EXPECT_EQ(dump_hud(g.hud_state()),
+        "mode=05 screen=67 level=0 x=128 y=85 dir=8 sword=0 "
+        "hp=6/6 rupees=0 keys=0 bombs=0 dungeon=0\n"
+        "E slot=1 id=07 x=106 y=173 dir=1\n"
+        "E slot=2 id=07 x=128 y=152 dir=8\n"
+        "E slot=3 id=07 x=128 y=108 dir=8\n"
+        "E slot=4 id=07 x=128 y=96 dir=8\n"
+        "P slot=9 id=53 x=128 y=102 dir=8\n"
+        "P slot=10 id=53 x=128 y=122 dir=8\n");
+}
+
+// Every step of the script, hashed: catches any change anywhere in the run.
+TEST(HudStateTest, WholeRunUnchanged) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    ASSERT_TRUE(g.init());
+    std::string all = dump_hud(g.hud_state());
+    for (int i = 0; i < 400; ++i) {
+        g.step(hud_script(i), 4);
+        all += dump_hud(g.hud_state());
+    }
+    EXPECT_EQ(fnv1a(all), 1787790198320469916ull);
 }

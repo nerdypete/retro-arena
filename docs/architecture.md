@@ -97,7 +97,7 @@ An optional `IFrameSink` that pipes frames into `ffmpeg` and streams them as vid
 | Emulator control | runs frames, sets buttons, loads states | `init`, `reset`, `step` |
 | Game logic | never; asks the memory-access functions | `compute_reward`, `is_done` |
 
-New code should follow the same split. It's also how `ZeldaGame` will be divided in step 3 of the roadmap.
+New code should follow the same split. It's also how `ZeldaGame` will be divided in step 2 of the roadmap.
 
 ## Roadmap
 
@@ -108,6 +108,7 @@ Each step makes the next one easier. Keep the tests passing after every change.
 - Named RAM fields: `RamField` (`include/RamField.hpp`), the `ZeldaRam` addresses and `ZeldaMode` values (`include/ZeldaRam.hpp`).
 - Checked memory access (`peek_ram` / `poke_ram`), and getters so that game logic doesn't read RAM directly (`reset`, `compute_reward`, `is_done`).
 - Enemy and projectile name tables moved out of `ZeldaGame` into `ZeldaObjects` (`include/ZeldaObjects.hpp`).
+- `hud_state()` reads RAM only through getters, including the object-slot tables (`ZeldaRam::OBJ_*`, `get_object()`). Characterization tests (`HudStateTest`) pin its output.
 
 ### 1. Fill the test gaps
 
@@ -118,21 +119,16 @@ Small tests whose answers are already known:
 - `set_health_halves`: clamps above the max and below 0, and keeps the container count.
 - Start-state getters: game mode `0x05`, screen `0x77`, level `0`.
 
-### 2. Finish removing raw RAM reads
-
-- Write a **characterization test** for `hud_state()`: record what it returns from the start state now, so a refactor can't change it unnoticed.
-- Refactor `hud_state()` to use getters, including the object-slot tables (`0x0350`+, `0x0071`+ …) instead of raw offsets.
-
-### 3. Extract `ZeldaMemory`
+### 2. Extract `ZeldaMemory`
 
 Move the memory-access group into its own class, which holds a reference to the `NesCore`. `ZeldaGame` keeps the game logic and emulator control. This is Fowler's *Extract Class*: `ZeldaGame` currently changes for two unrelated reasons (RAM layout and reward design).
 
-### 4. Tools for verifying RAM
+### 3. Tools for verifying RAM
 
 - **A RAM watcher:** log or highlight every byte that changes, labeled with `RamField` names where known.
 - **A save-state hotkey in `nes_live`:** save the current moment to a file, to use as a test fixture.
 
-### 5. Verify the rest of the RAM map
+### 4. Verify the rest of the RAM map
 
 Prioritized by value to an agent:
 
