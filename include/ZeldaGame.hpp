@@ -124,6 +124,7 @@ public:
 
     /// @name Health
     /// @{
+    HealthInfo get_health() const;      ///< Current and max health, decoded from RAM.
     int get_health_halves() const;      ///< Current health in half-hearts (3 hearts = 6).
     int get_max_health_halves() const;  ///< Heart containers * 2.
     /// @brief Converts RAM bytes 0x066F / 0x0670 to half-hearts. Pure function.
