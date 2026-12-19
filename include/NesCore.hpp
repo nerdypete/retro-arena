@@ -64,6 +64,8 @@ public:
             ? static_cast<uint8_t*>(retro_get_memory_data_(RETRO_MEMORY_SYSTEM_RAM))
             : nullptr;
     }
+    void poke_ram(uint16_t memLocation, uint8_t newValue); 
+
 
     size_t system_ram_size() const {
         return retro_get_memory_size_ ? retro_get_memory_size_(RETRO_MEMORY_SYSTEM_RAM) : 0;

@@ -95,6 +95,17 @@ bool NesCore::unserialize(const void* data, size_t size) {
     return retro_unserialize_ ? retro_unserialize_(data, size) : false;
 }
 
+void NesCore::poke_ram(uint16_t memLocation, uint8_t newValue){
+    
+    if(memLocation > 0x7FF){
+        throw std::out_of_range("poke_ram: address out of NES RAM range (0x000-0x7FF)");
+    }
+
+    uint8_t* ram = this->writeable_system_ram();
+    ram[memLocation] = newValue;
+
+}
+
 // --- Static C-compatible trampolines (no `static` keyword here) ---
 bool NesCore::env_cb_static(unsigned cmd, void* data) {
     return s_active_instance ? s_active_instance->env_cb(cmd, data) : false;

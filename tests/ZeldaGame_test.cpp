@@ -33,8 +33,8 @@ TEST(ZeldaGameTest, StartStateHasFullHealth) {
     ASSERT_TRUE(g.init());
     EXPECT_EQ(g.width(), 256u);
     EXPECT_EQ(g.height(), 240u);
-    EXPECT_EQ(g.health_halves(), 6);      // 3 full hearts
-    EXPECT_EQ(g.max_health_halves(), 6);  // 3 containers
+    EXPECT_EQ(g.get_health_halves(), 6);      // 3 full hearts
+    EXPECT_EQ(g.get_max_health_halves(), 6);  // 3 containers
     EXPECT_FALSE(g.is_done());
 }
 
@@ -46,12 +46,13 @@ TEST(ZeldaGameTest, TakeOneHitHealthCheck){
     EXPECT_EQ(g.width(), 256u);
     EXPECT_EQ(g.height(), 240u);
     try{
-        g.poke_ram(ZeldaGame::RAM_PARTIAL, 0x7f);
+        // g.poke_ram(ZeldaGame::RAM_PARTIAL, 0x7f);
+        g.set_health_halves(1); //TODO: figure out max, then set to max - 1
     }catch(const std::out_of_range &e){
         std::cerr << e.what() << '\n';
     }
-    EXPECT_EQ(g.health_halves(), 5);      // 2.5 hearts // expect 
-    EXPECT_EQ(g.max_health_halves(), 6);  // 3 containers
+    EXPECT_EQ(g.get_health_halves(), 5);      // 2.5 hearts // expect 
+    EXPECT_EQ(g.get_max_health_halves(), 6);  // 3 containers
     EXPECT_FALSE(g.is_done());
 }
 

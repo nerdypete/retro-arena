@@ -50,6 +50,11 @@ public:
        int max_halves;
     };
 
+    struct RawHealthBytes {
+        uint8_t hearts_low;  // Low nibble (0..15) for 0x066F
+        uint8_t partial;     // Byte (0x00, 0x7F, or 0xFF) for 0x0670
+    };
+
     struct ZeldaHudState {
         uint8_t mode = 0;
         uint8_t screen = 0;
@@ -85,9 +90,12 @@ public:
     void set_render(bool enabled) { render_ = enabled; }
 
     bool is_done() const;
-    int health_halves() const;      // current health in half-hearts (3 hearts = 6)
-    int max_health_halves() const;  // heart containers * 2
-    void poke_ram(uint16_t memLocation, uint8_t newValue); 
+    int get_health_halves() const;      // current health in half-hearts (3 hearts = 6)
+    int get_max_health_halves() const;  // heart containers * 2
+    static HealthInfo decode_health(uint8_t hearts, uint8_t partial);
+    RawHealthBytes encode_health(int halves);
+
+    void set_health_halves(int halves);
 
     // ---- Observation access -------------------------------------------------
 
@@ -99,11 +107,12 @@ public:
 
 
     static const char* enemy_name(uint8_t id);
-    static HealthInfo decode_health(uint8_t hearts, uint8_t partial);
     static const char* proj_name(uint8_t id);
-
-
     ZeldaHudState hud_state() const;
+
+    /// ---- Change Game  --------------------------------------------------------
+
+   int set_health_havles(int halves);
 
 private:
     void run_boot_sequence();

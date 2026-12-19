@@ -1,48 +1,11 @@
 #include "ZeldaGame.hpp"
+#include "NesCore.hpp"
 #include "libretro.h"
 
 #include <cstdint>
 #include <fstream>
 #include <iostream>
-#include <stdexcept>
-
-
-
-/***
-* Dangerous function. Do not use unless you are sure. 
-* Function throws std::out_of_range if called outside of 0x000 - 0x7FF
-*
-*/
-void ZeldaGame::poke_ram(uint16_t memLocation, uint8_t newValue){
-    
-    if(memLocation > 0x7FF){
-        throw std::out_of_range("poke_ram: address out of NES RAM range (0x000-0x7FF)");
-    }
-
-    uint8_t* ram = core_.writeable_system_ram();
-    ram[memLocation] = newValue;
-
-}
-
-ZeldaGame::HealthInfo ZeldaGame::decode_health(uint8_t hearts, uint8_t partial){
-    ZeldaGame::HealthInfo healthReturn = {0,0};
-
-    healthReturn.max_halves = 2 *  ( ((hearts >> 4) & 0x0F) + 1 );
-    const int full_hearts = hearts & 0x0f;
-    healthReturn.current_halves = full_hearts *2;
-
-    if(partial == 0){
-        healthReturn.current_halves += 0;
-    } else if( partial < 0x80){
-        healthReturn.current_halves +=  1;
-    }
-    else {
-        healthReturn.current_halves +=  2;
-    }
-
-    return healthReturn;
-
-}
+#include <algorithm>
 
 const char* ZeldaGame::enemy_name(uint8_t id) {
     switch (id) {
@@ -254,19 +217,6 @@ bool ZeldaGame::is_done() const {
     return ram && ram[RAM_GAME_MODE] == MODE_DYING;
 }
 
-int ZeldaGame::health_halves() const {
-    const uint8_t* ram = core_.system_ram();
-    return ram ? decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves : 0;
-}
-
-int ZeldaGame::max_health_halves() const {
-    const uint8_t* ram = core_.system_ram();
-    if (ram)
-        return decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).max_halves;
-    else
-        return 0; 
-}
-
 void ZeldaGame::run_boot_sequence() {
     // Fast-forward boot sequence (realtime = false)
     core_.run_frames(0, 180, false);
@@ -289,4 +239,62 @@ void ZeldaGame::run_boot_sequence() {
     core_.run_frames(0, 120, false);
     core_.run_frames(1 << RETRO_DEVICE_ID_JOYPAD_START, 5, false);
     core_.run_frames(0, 120, false);
+}
+
+
+ZeldaGame::HealthInfo ZeldaGame::decode_health(uint8_t hearts, uint8_t partial){
+    ZeldaGame::HealthInfo healthReturn = {0,0};
+
+    healthReturn.max_halves = 2 *  ( ((hearts >> 4) & 0x0F) + 1 );
+    const int full_hearts = hearts & 0x0f;
+    healthReturn.current_halves = full_hearts *2;
+
+    if(partial == 0){
+        healthReturn.current_halves += 0;
+    } else if( partial < 0x80){
+        healthReturn.current_halves +=  1;
+    }
+    else {
+        healthReturn.current_halves +=  2;
+    }
+
+    return healthReturn;
+
+}
+
+ZeldaGame::RawHealthBytes ZeldaGame::encode_health(int halves) {
+    if (halves <= 0) {
+        return {0x00, 0x00};
+    }
+
+    const uint8_t low_nibble = static_cast<uint8_t>((halves - 1) / 2);
+    const uint8_t partial    = (halves % 2 == 1) ? 0x7F : 0xFF;
+    return {low_nibble, partial};
+}
+
+int ZeldaGame::get_health_halves() const {
+    const uint8_t* ram = core_.system_ram();
+    return ram ? decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves : 0;
+}
+
+int ZeldaGame::get_max_health_halves() const {
+    const uint8_t* ram = core_.system_ram();
+    if (ram)
+        return decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).max_halves;
+    else
+        return 0; 
+}
+void ZeldaGame::set_health_halves(int halves) {
+    uint8_t* ram = core_.writeable_system_ram();  // Pointer from retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM)
+    if (!ram) return;
+
+    // Clamp between 0 and Link's current max heart containers
+    const int max_halves = decode_health(ram[0x066F], ram[0x0670]).max_halves;
+    halves = std::clamp(halves, 0, max_halves);
+
+    const RawHealthBytes encoded = encode_health(halves);
+
+    // Keep upper 4 bits (max containers - 1) intact, replace lower 4 bits
+    ram[0x066F] = (ram[0x066F] & 0xF0) | (encoded.hearts_low & 0x0F);
+    ram[0x0670] = encoded.partial;
 }
