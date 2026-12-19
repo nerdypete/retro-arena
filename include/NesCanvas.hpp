@@ -37,10 +37,7 @@ public:
                 take_focus();
                 return 1;
             case FL_KEYDOWN: {
-                 int key = Fl::event_key();
-                // if (std::tolower(static_cast<unsigned char>(key)) == 'd') {
-                //     dump_requested_ = true;
-                // }
+                int key = Fl::event_key();
                 uint16_t bit = map_key(key, Fl::event_text());
                 if (bit != 0) {
                     held_buttons_ |= bit;
