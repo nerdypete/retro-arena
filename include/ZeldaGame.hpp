@@ -82,7 +82,7 @@ public:
         uint8_t sword = 0;          ///< Sword level.
         int health_halves = 0;      ///< Derived from $066F / $0670.
         int max_health_halves = 0;  ///< Heart containers * 2.
-        uint8_t rubees = 0;         ///< Rupee count.
+        uint8_t rupees = 0;         ///< Rupee count.
         uint8_t keys = 0;           ///< Key count.
         uint8_t bombs = 0;          ///< Bomb count.
         bool in_dungeon = false;    ///< level != 0.

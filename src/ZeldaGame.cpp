@@ -62,7 +62,7 @@ ZeldaGame::ZeldaHudState ZeldaGame::hud_state() const {
     s.dir        = ram[ZeldaRam::DIR.address];
     s.sword      = ram[ZeldaRam::SWORD.address];
     s.bombs      = ram[ZeldaRam::BOMBS.address];
-    s.rubees     = ram[ZeldaRam::RUPEES.address];
+    s.rupees     = ram[ZeldaRam::RUPEES.address];
     s.keys       = ram[ZeldaRam::KEYS.address];
 
     const HealthInfo hi = get_health();

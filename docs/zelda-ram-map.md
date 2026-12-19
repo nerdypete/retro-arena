@@ -22,7 +22,7 @@ The NES has 2 KB of RAM, at addresses `0x000`–`0x7FF`. These are the addresses
 | `0x0071`+, `0x0085`+, `0x0099`+ | (raw) | X, Y, direction of object slots 1–10 | ⚠️ |
 | `0x0657` | (raw) | sword | ❓ |
 | `0x0658` | (raw) | bombs | ❓ |
-| `0x066D` | (raw) | rubees | ❓ |
+| `0x066D` | (raw) | rupees | ❓ |
 | `0x066E` | (raw) | keys | ❓ |
 | `0x066F` | `RAM_HEARTS` | heart containers and full hearts (see below) | ✅ |
 | `0x0670` | `RAM_PARTIAL` | how full the "current" heart is (see below) | ✅ |

@@ -14,7 +14,7 @@ namespace ZeldaRam {
     constexpr RamField DIR          = {"dir",        0x0098};  ///< Link's Direction on screen
     constexpr RamField SWORD        = {"sword",      0x0657};  ///< Link's Sword ??? 
     constexpr RamField BOMBS        = {"bombs",      0x0658};  ///< Link's BOMB(s) count
-    constexpr RamField RUPEES       = {"rubees",     0x066D};  ///< Link's RUPEE(s) count
+    constexpr RamField RUPEES       = {"rupees",     0x066D};  ///< Link's RUPEE(s) count
     constexpr RamField KEYS         = {"keys",       0x066E};  ///< Link's KEY(s) count
     
     /// @}

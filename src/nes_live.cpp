@@ -56,7 +56,7 @@ void on_tick(void* userdata) {
         "Facing:  %s (0x%02X)\n\n"
         "=== INVENTORY ===\n"
         "Sword:   %u\n"
-        "Rubees:  %u\n"
+        "Rupees:  %u\n"
         "Keys:    %u\n"
         "Bombs:   %u\n"
         "Health:  %d/%d (half-hearts)\n\n"
@@ -66,7 +66,7 @@ void on_tick(void* userdata) {
         s.in_dungeon ? "Dungeon" : "Overworld",
         s.screen, s.mode, s.x, s.y,
         dir_name(s.dir), s.dir,
-        s.sword, s.rubees, s.keys, s.bombs, s.health_halves, s.max_health_halves,
+        s.sword, s.rupees, s.keys, s.bombs, s.health_halves, s.max_health_halves,
         btns, s.enemy_count
     );
 
