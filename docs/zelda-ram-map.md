@@ -75,7 +75,7 @@ When writing health, keep the high 4 bits of `0x066F` unchanged, or the heart-co
 
 ## Enemy and projectile IDs
 
-The names in `ZeldaGame::enemy_name()` and `proj_name()` are **unverified** (❓). IDs `0x01`–`0x0C` (Lynel through Darknut) look correct. From `0x0D` on, the table probably doesn't match the game. Check it against a Zelda disassembly, or by standing next to known enemies and watching the HUD, before using the names for rewards.
+The names in `ZeldaObjects::enemy_name()` and `ZeldaObjects::projectile_name()` are **unverified** (❓). IDs `0x01`–`0x0C` (Lynel through Darknut) look correct. From `0x0D` on, the table probably doesn't match the game. Check it against a Zelda disassembly, or by standing next to known enemies and watching the HUD, before using the names for rewards.
 
 ## How to verify an address
 

@@ -88,7 +88,63 @@ An optional `IFrameSink` that pipes frames into `ffmpeg` and streams them as vid
 
 **The emulator is deterministic.** The same start state and the same inputs give exactly the same frames. Tests check this, because RL experiments depend on it.
 
-## Planned
+**Rule for what may touch `core_`.** `ZeldaGame`'s functions fall into four groups:
 
-- **A RAM map:** a list of named RAM fields (`RamField { name, address }`) that a game fills in, with generic, bounds-checked `read` / `poke` built on it. It could also produce a feature vector for models.
+| Group | Touches `core_`? | Examples |
+|---|---|---|
+| Pure decoders | never | `decode_health`, `encode_health` |
+| Memory access | only through `peek_ram` / `poke_ram` | `get_health`, `get_game_mode`, `get_level`, `set_health_halves` |
+| Emulator control | runs frames, sets buttons, loads states | `init`, `reset`, `step` |
+| Game logic | never; asks the memory-access functions | `compute_reward`, `is_done` |
+
+New code should follow the same split. It's also how `ZeldaGame` will be divided in step 3 of the roadmap.
+
+## Roadmap
+
+Each step makes the next one easier. Keep the tests passing after every change.
+
+### Done so far
+
+- Named RAM fields: `RamField` (`include/RamField.hpp`), the `ZeldaRam` addresses and `ZeldaMode` values (`include/ZeldaRam.hpp`).
+- Checked memory access (`peek_ram` / `poke_ram`), and getters so that game logic doesn't read RAM directly (`reset`, `compute_reward`, `is_done`).
+- Enemy and projectile name tables moved out of `ZeldaGame` into `ZeldaObjects` (`include/ZeldaObjects.hpp`).
+
+### 1. Fill the test gaps
+
+Small tests whose answers are already known:
+
+- `NesCore`: `peek_ram` / `poke_ram` throw `std::out_of_range` at `0x800`, and `std::runtime_error` before a game is loaded.
+- `encode_health`: the round trip `decode(encode(x)) == x`.
+- `set_health_halves`: clamps above the max and below 0, and keeps the container count.
+- Start-state getters: game mode `0x05`, screen `0x77`, level `0`.
+
+### 2. Finish removing raw RAM reads
+
+- Write a **characterization test** for `hud_state()`: record what it returns from the start state now, so a refactor can't change it unnoticed.
+- Refactor `hud_state()` to use getters, including the object-slot tables (`0x0350`+, `0x0071`+ …) instead of raw offsets.
+
+### 3. Extract `ZeldaMemory`
+
+Move the memory-access group into its own class, which holds a reference to the `NesCore`. `ZeldaGame` keeps the game logic and emulator control. This is Fowler's *Extract Class*: `ZeldaGame` currently changes for two unrelated reasons (RAM layout and reward design).
+
+### 4. Tools for verifying RAM
+
+- **A RAM watcher:** log or highlight every byte that changes, labeled with `RamField` names where known.
+- **A save-state hotkey in `nes_live`:** save the current moment to a file, to use as a test fixture.
+
+### 5. Verify the rest of the RAM map
+
+Prioritized by value to an agent:
+
+1. Link: position, direction, invincibility/"just hit" timer
+2. Enemies: slot types, positions, how many are left on the screen. Check the ID names one type at a time, each with a saved state and a test.
+3. The sword. Getting it is a natural first training goal.
+4. Level and screen
+5. Rupees, keys, bombs, other items
+
+Update [zelda-ram-map.md](zelda-ram-map.md) as each address is confirmed.
+
+### Later
+
 - **A `NesGame` base class:** once a second game exists (Spy vs Spy is the likely candidate), move the game-independent parts of `ZeldaGame` (`init`, `reset`, `step`, render control) into a base class. Each game would then override `compute_reward()` and `is_done()`.
+- **A feature vector for models,** built by looping over a game's list of `RamField`s.

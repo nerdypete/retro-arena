@@ -38,7 +38,7 @@ public:
     /// One active enemy, read from the object tables.
     struct EnemyInfo {
         uint8_t slot = 0;  ///< Object slot index.
-        uint8_t id = 0;    ///< Enemy type; see enemy_name().
+        uint8_t id = 0;    ///< Enemy type; see ZeldaObjects::enemy_name().
         uint8_t x = 0;     ///< Screen X.
         uint8_t y = 0;     ///< Screen Y.
         uint8_t dir = 0;   ///< Facing direction.
@@ -47,7 +47,7 @@ public:
     /// One active projectile, read from the object tables.
     struct ProjInfo {
         uint8_t slot = 0;  ///< Object slot index.
-        uint8_t id = 0;    ///< Projectile type; see proj_name().
+        uint8_t id = 0;    ///< Projectile type; see ZeldaObjects::projectile_name().
         uint8_t x = 0;     ///< Screen X.
         uint8_t y = 0;     ///< Screen Y.
         uint8_t dir = 0;   ///< Direction of travel.
@@ -141,10 +141,6 @@ public:
         unsigned height() const { return core_.height_; }  ///< Frame height in pixels.
         const uint8_t* ram() const { return core_.system_ram(); }  ///< Read-only system RAM.
 
-        /// @return Display name for an enemy ID, or nullptr for unknown / non-enemy IDs.
-        static const char* enemy_name(uint8_t id);
-        /// @return Display name for a projectile ID, or nullptr if unknown.
-        static const char* proj_name(uint8_t id);
         /// @brief Gathers Link's state, inventory, enemies and projectiles from RAM.
         ZeldaHudState hud_state() const;
         int get_level() const;

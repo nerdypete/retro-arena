@@ -15,6 +15,7 @@
 #include "../include/GameWindow.hpp"
 #include "../include/NesCanvas.hpp"
 #include "../include/ZeldaGame.hpp"
+#include "../include/ZeldaObjects.hpp"
 
 constexpr int VIEW_W = 512;  // 2x NES native 256
 constexpr int VIEW_H = 480;  // 2x NES native 240
@@ -72,7 +73,7 @@ void on_tick(void* userdata) {
 
     for (int i = 0; i < s.enemy_count && offset < static_cast<int>(sizeof(buf)); ++i) {
         const auto& e = s.enemies[i];
-        const char* name = ZeldaGame::enemy_name(e.id);
+        const char* name = ZeldaObjects::enemy_name(e.id);
         if (name == nullptr) {
             offset += std::snprintf(buf + offset, sizeof(buf) - offset,
                 "#%u Obj 0x%02X       (%3u,%3u)\n", e.slot, e.id, e.x, e.y);
@@ -89,7 +90,7 @@ void on_tick(void* userdata) {
 
     for (int i = 0; i < s.proj_count && offset < static_cast<int>(sizeof(buf)); ++i) {
         const auto& p = s.projectiles[i];
-        const char* name = ZeldaGame::proj_name(p.id);
+        const char* name = ZeldaObjects::projectile_name(p.id);
         if (name) {
             offset += std::snprintf(buf + offset, sizeof(buf) - offset,
                 "#%u %-10s (%3u,%3u) d:%X\n", p.slot, name, p.x, p.y, p.dir);
