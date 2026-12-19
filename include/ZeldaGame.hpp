@@ -93,9 +93,8 @@ public:
     int get_health_halves() const;      // current health in half-hearts (3 hearts = 6)
     int get_max_health_halves() const;  // heart containers * 2
     static HealthInfo decode_health(uint8_t hearts, uint8_t partial);
-    RawHealthBytes encode_health(int halves);
+    static RawHealthBytes encode_health(int halves);
 
-    void set_health_halves(int halves);
 
     // ---- Observation access -------------------------------------------------
 
@@ -111,8 +110,8 @@ public:
     ZeldaHudState hud_state() const;
 
     /// ---- Change Game  --------------------------------------------------------
+    int set_health_halves(int halves);
 
-   int set_health_havles(int halves);
 
 private:
     void run_boot_sequence();

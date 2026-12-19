@@ -3,9 +3,11 @@
 #include "libretro.h"
 
 #include <cstdint>
+#include <exception>
 #include <fstream>
 #include <iostream>
 #include <algorithm>
+#include <stdexcept>
 
 const char* ZeldaGame::enemy_name(uint8_t id) {
     switch (id) {
@@ -284,17 +286,43 @@ int ZeldaGame::get_max_health_halves() const {
     else
         return 0; 
 }
-void ZeldaGame::set_health_halves(int halves) {
-    uint8_t* ram = core_.writeable_system_ram();  // Pointer from retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM)
-    if (!ram) return;
 
-    // Clamp between 0 and Link's current max heart containers
-    const int max_halves = decode_health(ram[0x066F], ram[0x0670]).max_halves;
-    halves = std::clamp(halves, 0, max_halves);
+int ZeldaGame::set_health_halves(int halves) {
 
+    // Ensure safety
+    halves = std::clamp(
+        halves, 
+        0, 
+        get_max_health_halves() 
+    );
+    
+    // Get the encoded hearts
     const RawHealthBytes encoded = encode_health(halves);
 
-    // Keep upper 4 bits (max containers - 1) intact, replace lower 4 bits
-    ram[0x066F] = (ram[0x066F] & 0xF0) | (encoded.hearts_low & 0x0F);
-    ram[0x0670] = encoded.partial;
+    try{
+        core_.poke_ram(
+            RAM_HEARTS, 
+            (core_.system_ram()[RAM_HEARTS] & 0xF0) | (encoded.hearts_low & core_.peek_ram(0x0F))
+        );
+    }catch (const std::out_of_range &e){
+        std::cerr << "Address error: " << e.what() << "\n";
+    }catch(const std::runtime_error &e){
+        std::cerr << "RAM error: " << e.what() << "\n";
+    }catch(const std::bad_exception &e){
+        std::cerr << "Unexpected error: " << e.what() << "\n";
+    }
+
+    try{
+        core_.poke_ram(
+            RAM_PARTIAL,
+            encoded.partial
+        );
+    }catch (const std::out_of_range &e){
+        std::cerr << "Address error: " << e.what() << "\n";
+    }catch(const std::runtime_error &e){
+        std::cerr << "poke_ram: RAM error: " << e.what() << "\n";
+    }catch(const std::bad_exception &e){
+        std::cerr << "Unexpected error: " << e.what() << "\n";
+    }
+    return 0;
 }

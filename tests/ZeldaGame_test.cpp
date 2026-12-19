@@ -2,7 +2,7 @@
 #include "ZeldaGame.hpp"
 
 #include <filesystem>
-#include <iostream>
+// #include <iostream>
 #include <stdexcept>
 
 // These tests need the real core + ROM and must run from the project root.
@@ -41,17 +41,16 @@ TEST(ZeldaGameTest, StartStateHasFullHealth) {
 TEST(ZeldaGameTest, TakeOneHitHealthCheck){
     REQUIRE_ASSETS();
     ZeldaGame g;
-    /// Take a hit
+    
     ASSERT_TRUE(g.init());
     EXPECT_EQ(g.width(), 256u);
     EXPECT_EQ(g.height(), 240u);
-    try{
-        // g.poke_ram(ZeldaGame::RAM_PARTIAL, 0x7f);
-        g.set_health_halves(1); //TODO: figure out max, then set to max - 1
-    }catch(const std::out_of_range &e){
-        std::cerr << e.what() << '\n';
-    }
-    EXPECT_EQ(g.get_health_halves(), 5);      // 2.5 hearts // expect 
+    
+    //take a hit
+    
+    g.set_health_halves(g.get_max_health_halves() - 1); 
+
+    EXPECT_EQ(g.get_health_halves(), 5);      // 6 - 1 = 5
     EXPECT_EQ(g.get_max_health_halves(), 6);  // 3 containers
     EXPECT_FALSE(g.is_done());
 }

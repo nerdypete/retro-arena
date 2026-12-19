@@ -1,5 +1,7 @@
 #include "../include/NesCore.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <dlfcn.h>
 #include <iostream>
 #include <stdexcept>
@@ -102,9 +104,31 @@ void NesCore::poke_ram(uint16_t memLocation, uint8_t newValue){
     }
 
     uint8_t* ram = this->writeable_system_ram();
+
+    if(ram==nullptr){
+        throw std::runtime_error("poke_ram: No Game Loaded!");
+    }
+
     ram[memLocation] = newValue;
 
 }
+
+uint8_t NesCore::peek_ram(uint16_t memLocation) const{
+    if(memLocation > 0x7FF){
+        throw std::out_of_range("poke_ram: address out of NES RAM range (0x000-0x7FF)");
+    }
+
+    const uint8_t * ram = this->system_ram();
+
+    if(ram==nullptr){
+        throw std::runtime_error("poke_ram: No Game Loaded!");
+    }
+
+    return ram[memLocation];
+    
+}
+
+
 
 // --- Static C-compatible trampolines (no `static` keyword here) ---
 bool NesCore::env_cb_static(unsigned cmd, void* data) {
