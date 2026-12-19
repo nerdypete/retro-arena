@@ -15,12 +15,54 @@ public:
               const std::string& rom_path  = "./roms/LegendofZelda.nes",
               const std::string& state_path = "zelda_start.state");
 
-    // ---- RL-style interface -------------------------------------------------
+
+    struct EnemyInfo {
+        uint8_t slot = 0;
+        uint8_t id = 0;
+        uint8_t x = 0;
+        uint8_t y = 0;
+        uint8_t dir = 0;
+    };
+
+    struct ProjInfo {
+        uint8_t slot = 0;
+        uint8_t id = 0;
+        uint8_t x = 0;
+        uint8_t y = 0;
+        uint8_t dir = 0;
+    };
 
     struct StepResult {
         float reward = 0.0f;
         bool done = false;   // Link died (game mode 0x11)
     };
+    
+    struct HealthInfo {
+       int current_halves;
+       int max_halves;
+    };
+
+    struct ZeldaHudState {
+        uint8_t mode = 0;
+        uint8_t screen = 0;
+        uint8_t level = 0;          // 0 = overworld, 1..9 = dungeon
+        uint8_t x = 0;
+        uint8_t y = 0;
+        uint8_t dir = 0;
+        uint8_t sword = 0;
+        int health_halves = 0;      // derived from $066F / $0670
+        int max_health_halves = 0;
+        uint8_t rupees = 0;
+        uint8_t keys = 0;
+        uint8_t bombs = 0;
+        bool in_dungeon = false;
+        int enemy_count = 0;
+        std::array<EnemyInfo, 11> enemies{};
+        int proj_count = 0;
+        std::array<ProjInfo, 6> projectiles{};
+    };
+
+ 
 
     // Restores the start state (kept in memory, so this is cheap) and runs one
     // frame so frame() is valid. Clears per-episode tracking used by the reward.
@@ -46,44 +88,11 @@ public:
     unsigned height() const { return core_.height_; }
     const uint8_t* ram() const { return core_.system_ram(); }
 
+
     static const char* enemy_name(uint8_t id);
+    static HealthInfo decode_health(uint8_t hearts, uint8_t partial);
     static const char* proj_name(uint8_t id);
 
-    struct EnemyInfo {
-        uint8_t slot = 0;
-        uint8_t id = 0;
-        uint8_t x = 0;
-        uint8_t y = 0;
-        uint8_t dir = 0;
-    };
-
-    struct ProjInfo {
-        uint8_t slot = 0;
-        uint8_t id = 0;
-        uint8_t x = 0;
-        uint8_t y = 0;
-        uint8_t dir = 0;
-    };
-
-    struct ZeldaHudState {
-        uint8_t mode = 0;
-        uint8_t screen = 0;
-        uint8_t level = 0;          // 0 = overworld, 1..9 = dungeon
-        uint8_t x = 0;
-        uint8_t y = 0;
-        uint8_t dir = 0;
-        uint8_t sword = 0;
-        int health_halves = 0;      // derived from $066F / $0670
-        int max_health_halves = 0;
-        uint8_t rupees = 0;
-        uint8_t keys = 0;
-        uint8_t bombs = 0;
-        bool in_dungeon = false;
-        int enemy_count = 0;
-        std::array<EnemyInfo, 11> enemies{};
-        int proj_count = 0;
-        std::array<ProjInfo, 6> projectiles{};
-    };
 
     ZeldaHudState hud_state() const;
 

@@ -1,25 +1,39 @@
 #include "ZeldaGame.hpp"
 #include "libretro.h"
 
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 
 namespace {
-// Zelda RAM addresses (verified against this ROM by playing until death)
-constexpr uint16_t RAM_LEVEL        = 0x0010;  // 0 = overworld, 1..9 = dungeon
-constexpr uint16_t RAM_GAME_MODE    = 0x0012;  // 0x05 = normal play, 0x11 = dying
-constexpr uint16_t RAM_SCREEN       = 0x00EB;
-constexpr uint16_t RAM_HEARTS       = 0x066F;  // hi nibble: containers-1, lo nibble: full hearts
-constexpr uint16_t RAM_PARTIAL      = 0x0670;  // 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
-constexpr uint8_t  MODE_DYING       = 0x11;
-
-int health_halves_from(const uint8_t* ram) {
-    const int full = ram[RAM_HEARTS] & 0x0F;
-    const uint8_t partial = ram[RAM_PARTIAL];
-    return full * 2 + (partial == 0 ? 0 : partial < 0x80 ? 1 : 2);
-}
+    // Zelda RAM addresses (verified against this ROM by playing until death)
+    constexpr uint16_t RAM_LEVEL        = 0x0010;  // 0 = overworld, 1..9 = dungeon
+    constexpr uint16_t RAM_GAME_MODE    = 0x0012;  // 0x05 = normal play, 0x11 = dying
+    constexpr uint16_t RAM_SCREEN       = 0x00EB;
+    constexpr uint16_t RAM_HEARTS       = 0x066F;  // hi nibble: containers-1, lo nibble: full hearts
+    constexpr uint16_t RAM_PARTIAL      = 0x0670;  // 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
+    constexpr uint8_t  MODE_DYING       = 0x11;
 }  // namespace
 
+ZeldaGame::HealthInfo ZeldaGame::decode_health(uint8_t hearts, uint8_t partial){
+    ZeldaGame::HealthInfo healthReturn = {0,0};
+
+    healthReturn.max_halves = 2 *  ( ((hearts >> 4) & 0x0F) + 1 );
+    const int full_hearts = hearts & 0x0f;
+    healthReturn.current_halves = full_hearts *2;
+
+    if(partial == 0){
+        healthReturn.current_halves += 0;
+    } else if( partial < 0x80){
+        healthReturn.current_halves +=  1;
+    }
+    else {
+        healthReturn.current_halves +=  2;
+    }
+
+    return healthReturn;
+
+}
 
 const char* ZeldaGame::enemy_name(uint8_t id) {
     switch (id) {
@@ -76,8 +90,11 @@ ZeldaGame::ZeldaHudState ZeldaGame::hud_state() const {
     s.bombs      = ram[0x0658];
     s.rupees     = ram[0x066D];
     s.keys       = ram[0x066E];
-    s.health_halves     = health_halves_from(ram);
-    s.max_health_halves = ((ram[RAM_HEARTS] >> 4) + 1) * 2;
+
+    ZeldaGame::HealthInfo hi = ZeldaGame::decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]); 
+    s.health_halves = hi.current_halves;
+    s.max_health_halves = hi.max_halves;
+
     s.in_dungeon = (ram[RAM_LEVEL] != 0);
 
 
@@ -183,7 +200,8 @@ void ZeldaGame::reset() {
 
     visited_.reset();
     const uint8_t* ram = core_.system_ram();
-    prev_health_ = health_halves_from(ram);
+    
+    prev_health_ = decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves;
     visited_.set((ram[RAM_LEVEL] % 10) * 256 + ram[RAM_SCREEN]);
 }
 
@@ -206,7 +224,7 @@ float ZeldaGame::compute_reward() {
     const uint8_t* ram = core_.system_ram();
     float reward = 0.0f;
 
-    const int health = health_halves_from(ram);
+    const int health = decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves; 
     reward += static_cast<float>(health - prev_health_);
     prev_health_ = health;
 
@@ -229,7 +247,7 @@ bool ZeldaGame::is_done() const {
 
 int ZeldaGame::health_halves() const {
     const uint8_t* ram = core_.system_ram();
-    return ram ? health_halves_from(ram) : 0;
+    return ram ? decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves : 0;
 }
 
 int ZeldaGame::max_health_halves() const {

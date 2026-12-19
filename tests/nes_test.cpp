@@ -2,6 +2,7 @@
 #include "GameStreamer.hpp"
 #include <cstdio>
 #include <vector>
+#include <stdexcept>
 
 TEST(GameStreamerTest, InitializesOnceAndWritesExactFrameBytes) {
     int open_count = 0;
@@ -47,4 +48,24 @@ TEST(GameStreamerTest, InitializesOnceAndWritesExactFrameBytes) {
 
     // 5. Destructor should have closed the pipe automatically
     EXPECT_EQ(close_count, 1);
+}
+
+
+TEST(GameStreamerTest, ThrowsWhenPipeFailsToOpen) {
+    // Arrange: a GameStreamer whose opener returns nullptr
+    //          (the closer can just return 0)
+    
+    GameStreamer streamer(
+        "udp://127.0.0.1:1234",
+        [](const std::string&) -> FILE* {
+            return nullptr;
+        },
+        [](FILE*) -> int {
+            return 0;
+        }
+    );
+
+    const std::vector<uint8_t> rgb;
+
+    EXPECT_THROW(streamer.onFrame(rgb, 0, 0), std::runtime_error);
 }
