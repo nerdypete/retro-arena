@@ -2,6 +2,7 @@
 #include "ZeldaGame.hpp"
 
 #include <filesystem>
+#include <iostream>
 #include <stdexcept>
 
 // These tests need the real core + ROM and must run from the project root.
@@ -20,15 +21,6 @@ namespace {
         for (uint8_t b : f) h = h * 131 + b;
         return h;
     }
-
-
-    // Zelda RAM addresses (verified against this ROM by playing until death)
-    constexpr uint16_t RAM_LEVEL        = 0x0010;  // 0 = overworld, 1..9 = dungeon
-    constexpr uint16_t RAM_GAME_MODE    = 0x0012;  // 0x05 = normal play, 0x11 = dying
-    constexpr uint16_t RAM_SCREEN       = 0x00EB;
-    constexpr uint16_t RAM_HEARTS       = 0x066F;  // hi nibble: containers-1, lo nibble: full hearts
-    constexpr uint16_t RAM_PARTIAL      = 0x0670;  // 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
-    constexpr uint8_t  MODE_DYING       = 0x11;
 
 }  // namespace
 
@@ -53,8 +45,12 @@ TEST(ZeldaGameTest, TakeOneHitHealthCheck){
     ASSERT_TRUE(g.init());
     EXPECT_EQ(g.width(), 256u);
     EXPECT_EQ(g.height(), 240u);
-    g.poke_ram(RAM_PARTIAL, 0x7f);
-    EXPECT_EQ(g.health_halves(), 5);      // 3 full hearts // expect 
+    try{
+        g.poke_ram(ZeldaGame::RAM_PARTIAL, 0x7f);
+    }catch(const std::out_of_range &e){
+        std::cerr << e.what() << '\n';
+    }
+    EXPECT_EQ(g.health_halves(), 5);      // 2.5 hearts // expect 
     EXPECT_EQ(g.max_health_halves(), 6);  // 3 containers
     EXPECT_FALSE(g.is_done());
 }

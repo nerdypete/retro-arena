@@ -16,6 +16,14 @@ public:
               const std::string& state_path = "zelda_start.state");
 
 
+    // Zelda RAM addresses (verified against this ROM by playing until death)
+    static constexpr uint16_t RAM_LEVEL        = 0x0010;  // 0 = overworld, 1..9 = dungeon
+    static constexpr uint16_t RAM_GAME_MODE    = 0x0012;  // 0x05 = normal play, 0x11 = dying
+    static constexpr uint16_t RAM_SCREEN       = 0x00EB;
+    static constexpr uint16_t RAM_HEARTS       = 0x066F;  // hi nibble: containers-1, lo nibble: full hearts
+    static constexpr uint16_t RAM_PARTIAL      = 0x0670;  // 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
+    static constexpr uint8_t  MODE_DYING       = 0x11;
+
     struct EnemyInfo {
         uint8_t slot = 0;
         uint8_t id = 0;
@@ -79,8 +87,8 @@ public:
     bool is_done() const;
     int health_halves() const;      // current health in half-hearts (3 hearts = 6)
     int max_health_halves() const;  // heart containers * 2
-    int poke_ram(uint16_t memLocation, uint8_t newValue); 
-    
+    void poke_ram(uint16_t memLocation, uint8_t newValue); 
+
     // ---- Observation access -------------------------------------------------
 
     // Direct access to the latest RGB24 framebuffer (256x240 for NES)

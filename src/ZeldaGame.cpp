@@ -4,25 +4,24 @@
 #include <cstdint>
 #include <fstream>
 #include <iostream>
+#include <stdexcept>
 
-namespace {
-    // Zelda RAM addresses (verified against this ROM by playing until death)
-    constexpr uint16_t RAM_LEVEL        = 0x0010;  // 0 = overworld, 1..9 = dungeon
-    constexpr uint16_t RAM_GAME_MODE    = 0x0012;  // 0x05 = normal play, 0x11 = dying
-    constexpr uint16_t RAM_SCREEN       = 0x00EB;
-    constexpr uint16_t RAM_HEARTS       = 0x066F;  // hi nibble: containers-1, lo nibble: full hearts
-    constexpr uint16_t RAM_PARTIAL      = 0x0670;  // 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
-    constexpr uint8_t  MODE_DYING       = 0x11;
-}  // namespace
+
 
 /***
 * Dangerous function. Do not use unless you are sure. 
+* Function throws std::out_of_range if called outside of 0x000 - 0x7FF
 *
 */
-int ZeldaGame::poke_ram(uint16_t memLocation, uint8_t newValue){
+void ZeldaGame::poke_ram(uint16_t memLocation, uint8_t newValue){
+    
+    if(memLocation > 0x7FF){
+        throw std::out_of_range("poke_ram: address out of NES RAM range (0x000-0x7FF)");
+    }
+
     uint8_t* ram = core_.writeable_system_ram();
     ram[memLocation] = newValue;
-    return  0;
+
 }
 
 ZeldaGame::HealthInfo ZeldaGame::decode_health(uint8_t hearts, uint8_t partial){

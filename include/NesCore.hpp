@@ -59,7 +59,7 @@ public:
     *  Do not use unless you are sure. 
     *
     */
-    uint8_t* writeable_system_ram() const {
+    uint8_t* writeable_system_ram() {
         return retro_get_memory_data_
             ? static_cast<uint8_t*>(retro_get_memory_data_(RETRO_MEMORY_SYSTEM_RAM))
             : nullptr;
