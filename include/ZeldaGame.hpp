@@ -79,7 +79,8 @@ public:
     bool is_done() const;
     int health_halves() const;      // current health in half-hearts (3 hearts = 6)
     int max_health_halves() const;  // heart containers * 2
-
+    int poke_ram(uint16_t memLocation, uint8_t newValue); 
+    
     // ---- Observation access -------------------------------------------------
 
     // Direct access to the latest RGB24 framebuffer (256x240 for NES)

@@ -53,6 +53,18 @@ public:
             ? static_cast<const uint8_t*>(retro_get_memory_data_(RETRO_MEMORY_SYSTEM_RAM))
             : nullptr;
     }
+
+    /*
+    *  VERY DANGEROUS FUNCTION.
+    *  Do not use unless you are sure. 
+    *
+    */
+    uint8_t* writeable_system_ram() const {
+        return retro_get_memory_data_
+            ? static_cast<uint8_t*>(retro_get_memory_data_(RETRO_MEMORY_SYSTEM_RAM))
+            : nullptr;
+    }
+
     size_t system_ram_size() const {
         return retro_get_memory_size_ ? retro_get_memory_size_(RETRO_MEMORY_SYSTEM_RAM) : 0;
     }

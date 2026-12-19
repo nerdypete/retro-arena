@@ -15,6 +15,16 @@ namespace {
     constexpr uint8_t  MODE_DYING       = 0x11;
 }  // namespace
 
+/***
+* Dangerous function. Do not use unless you are sure. 
+*
+*/
+int ZeldaGame::poke_ram(uint16_t memLocation, uint8_t newValue){
+    uint8_t* ram = core_.writeable_system_ram();
+    ram[memLocation] = newValue;
+    return  0;
+}
+
 ZeldaGame::HealthInfo ZeldaGame::decode_health(uint8_t hearts, uint8_t partial){
     ZeldaGame::HealthInfo healthReturn = {0,0};
 
@@ -253,7 +263,7 @@ int ZeldaGame::health_halves() const {
 int ZeldaGame::max_health_halves() const {
     const uint8_t* ram = core_.system_ram();
     if (ram)
-        return decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).current_halves;
+        return decode_health(ram[RAM_HEARTS], ram[RAM_PARTIAL]).max_halves;
     else
         return 0; 
 }
