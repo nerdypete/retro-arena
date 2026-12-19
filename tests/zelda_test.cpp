@@ -66,3 +66,43 @@ TEST(ZeldaGameTest, SecondInstanceThrows) {
     ZeldaGame g;
     EXPECT_THROW({ ZeldaGame other; }, std::logic_error);
 }
+
+TEST(DecodeHealthTest, FullHealthAtStart){
+    ZeldaGame::HealthInfo h = ZeldaGame::decode_health(0x22, 0xff);
+    EXPECT_EQ(h.current_halves, 6);
+    EXPECT_EQ(h.max_halves, 6);
+}
+
+TEST(DecodeHealthTest, TookOneHit){
+    ZeldaGame::HealthInfo h = ZeldaGame::decode_health(0x22, 0x7F);
+    EXPECT_EQ(h.current_halves, 5);
+    EXPECT_EQ(h.max_halves, 6);
+}
+
+
+TEST(DecodeHealthTest, Dead){
+    ZeldaGame::HealthInfo h = ZeldaGame::decode_health(0x20, 0x00);
+    EXPECT_EQ(h.current_halves, 0);
+    EXPECT_EQ(h.max_halves, 6);
+}
+
+
+TEST(DecodeHealthTest, HalfHeartLeft){
+    ZeldaGame::HealthInfo h = ZeldaGame::decode_health(0x20, 0x01);
+    EXPECT_EQ(h.current_halves, 1);
+    EXPECT_EQ(h.max_halves, 6);
+}
+
+
+TEST(DecodeHealthTest, FullHeartLeft){
+    ZeldaGame::HealthInfo h = ZeldaGame::decode_health(0x20, 0x80);
+    EXPECT_EQ(h.current_halves, 2);
+    EXPECT_EQ(h.max_halves, 6);
+}
+
+
+TEST(DecodeHealthTest, MaxFull){
+    ZeldaGame::HealthInfo h = ZeldaGame::decode_health(0xFF, 0xFF);
+    EXPECT_EQ(h.current_halves, 32);
+    EXPECT_EQ(h.max_halves, 32);
+}
