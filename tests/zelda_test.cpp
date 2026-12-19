@@ -1,0 +1,68 @@
+#include <gtest/gtest.h>
+#include "ZeldaGame.hpp"
+
+#include <filesystem>
+#include <stdexcept>
+
+// These tests need the real core + ROM and must run from the project root.
+#define REQUIRE_ASSETS()                                                     \
+    if (!std::filesystem::exists("./roms/LegendofZelda.nes") ||              \
+        !std::filesystem::exists("./lib/fceumm_libretro.so")) {              \
+        GTEST_SKIP() << "ROM/core not found (run from the project root)";    \
+    }
+
+namespace {
+constexpr uint16_t RIGHT = 1 << RETRO_DEVICE_ID_JOYPAD_RIGHT;
+constexpr uint16_t UP    = 1 << RETRO_DEVICE_ID_JOYPAD_UP;
+
+size_t hash_frame(const std::vector<uint8_t>& f) {
+    size_t h = 0;
+    for (uint8_t b : f) h = h * 131 + b;
+    return h;
+}
+}  // namespace
+
+TEST(ZeldaGameTest, StartStateHasFullHealth) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    ASSERT_TRUE(g.init());
+    EXPECT_EQ(g.width(), 256u);
+    EXPECT_EQ(g.height(), 240u);
+    EXPECT_EQ(g.health_halves(), 6);      // 3 full hearts
+    EXPECT_EQ(g.max_health_halves(), 6);  // 3 containers
+    EXPECT_FALSE(g.is_done());
+}
+
+TEST(ZeldaGameTest, ResetIsDeterministic) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    ASSERT_TRUE(g.init());
+
+    size_t hashes[2];
+    for (size_t& h : hashes) {
+        g.reset();
+        for (int i = 0; i < 150; ++i) g.step(i % 2 ? RIGHT : UP, 4);
+        h = hash_frame(g.frame());
+    }
+    EXPECT_EQ(hashes[0], hashes[1]);
+}
+
+TEST(ZeldaGameTest, FrameSkipMatchesSingleSteps) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    ASSERT_TRUE(g.init());
+
+    g.reset();
+    for (int i = 0; i < 100; ++i) g.step(RIGHT, 4);
+    const size_t skipped = hash_frame(g.frame());
+
+    g.reset();
+    for (int i = 0; i < 400; ++i) g.step(RIGHT, 1);
+    EXPECT_EQ(hash_frame(g.frame()), skipped);
+}
+
+TEST(ZeldaGameTest, SecondInstanceThrows) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    EXPECT_THROW({ ZeldaGame other; }, std::logic_error);
+}

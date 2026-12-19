@@ -1,0 +1,21 @@
+# ROMs and save states (copyrighted game data — never commit)
+roms/
+*.nes
+*.state
+
+# Downloaded archives (contain a ROM and a prebuilt core)
+archive/
+*.zip
+
+# Prebuilt libretro core binary (download separately; see README)
+lib/*.so
+
+# Build output
+build/
+cmake_test_discovery_*.json
+compile_commands.json
+
+# Editor / tooling caches
+.cache/
+*.gcda
+*.gcno

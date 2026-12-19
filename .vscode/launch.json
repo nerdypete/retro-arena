@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug nes_live",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/nes_live",
+            "args": ["./roms/LegendofZelda.nes"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Debug nes_live no input",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/nes_live",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

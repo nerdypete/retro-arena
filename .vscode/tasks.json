@@ -1,0 +1,28 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "shell",
+            "label": "Build (CMake)",
+            "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build -j",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$gcc"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "type": "shell",
+            "label": "Run nes_live",
+            "command": "./build/nes_live",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Build (CMake)",
+            "problemMatcher": []
+        }
+    ]
+}
