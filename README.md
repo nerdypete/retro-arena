@@ -83,6 +83,18 @@ Tests that need the ROM and core skip themselves if those files are missing. See
 - [Using it as an RL environment](docs/rl-interface.md): `reset`, `step`, observations, actions, rewards
 - [Zelda RAM map](docs/zelda-ram-map.md): the memory addresses the code reads, and how sure we are of each
 - [Testing](docs/testing.md): how the tests are organized and how to write new ones
+- [Diagrams](docs/diagrams.md): component and sequence diagrams (rendered by Doxygen)
+
+### API reference and UML diagrams
+
+The headers have Doxygen comments. With `doxygen` and `graphviz` installed (`sudo dnf install doxygen graphviz`):
+
+```bash
+cmake --build build --target docs   # or just: doxygen
+xdg-open build/docs/html/index.html
+```
+
+Each class page has a UML class diagram, a collaboration ("has-a") graph, include graphs, and call/caller graphs for every function.
 
 ## Project layout
 

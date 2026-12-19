@@ -42,6 +42,16 @@ add_library(nes_core STATIC
 )
 target_link_libraries(nes_core PUBLIC nes_common)
 
+# Optional API docs + UML diagrams: `cmake --build build --target docs`
+find_package(Doxygen OPTIONAL_COMPONENTS dot)
+if(DOXYGEN_FOUND)
+    add_custom_target(docs
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        COMMENT "Generating Doxygen docs in build/docs/html"
+        VERBATIM)
+endif()
+
 # 3. Main FLTK executable
 set(FLTK_SKIP_FLUID ON)
 find_package(FLTK REQUIRED)

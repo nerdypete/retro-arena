@@ -1,0 +1,60 @@
+# Doxygen config for retro-arena.
+# Only non-default settings are listed; run `doxygen -x Doxyfile` to see the rest.
+# Build with:  doxygen            (from the repo root)
+#         or:  cmake --build build --target docs
+# Output:      build/docs/html/index.html
+
+PROJECT_NAME           = "retro-arena"
+PROJECT_BRIEF          = "NES games as reinforcement-learning environments"
+OUTPUT_DIRECTORY       = build/docs
+STRIP_FROM_PATH        = .
+STRIP_FROM_INC_PATH    = include
+JAVADOC_AUTOBRIEF      = YES
+
+# ---- Input ---------------------------------------------------------------
+INPUT                  = README.md include src docs
+FILE_PATTERNS          = *.hpp *.cpp *.md
+RECURSIVE              = YES
+EXCLUDE                = lib            # libretro.h is third-party and huge
+USE_MDFILE_AS_MAINPAGE = README.md
+EXTRACT_ALL            = YES            # document undocumented code too
+EXTRACT_PRIVATE        = YES            # show private members in UML boxes
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_NO_PARAMDOC       = NO
+QUIET                  = YES
+
+# ---- Output --------------------------------------------------------------
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+HTML_DYNAMIC_SECTIONS  = YES
+# Set to YES to also emit XML for other tools (e.g. Sphinx + Breathe)
+GENERATE_XML           = NO
+
+# ---- Diagrams (needs Graphviz `dot`) -------------------------------------
+HAVE_DOT               = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+UML_LOOK               = YES            # UML-style class boxes with fields + methods
+UML_LIMIT_NUM_FIELDS   = 50
+DOT_UML_DETAILS        = YES            # show member types and parameters
+CLASS_GRAPH            = YES            # inheritance
+COLLABORATION_GRAPH    = YES            # "has-a" / usage
+TEMPLATE_RELATIONS     = YES
+INCLUDE_GRAPH          = YES
+INCLUDED_BY_GRAPH      = YES
+CALL_GRAPH             = YES            # who a function calls
+CALLER_GRAPH           = YES            # who calls a function
+GRAPHICAL_HIERARCHY    = YES
+DIRECTORY_GRAPH        = YES
+DOT_GRAPH_MAX_NODES    = 80
+MAX_DOT_GRAPH_DEPTH    = 0
+
+# To embed PlantUML (@startuml ... @enduml) in comments, install plantuml and set:
+# PLANTUML_JAR_PATH    = /usr/share/java/plantuml.jar

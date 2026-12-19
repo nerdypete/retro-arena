@@ -1,3 +1,5 @@
+/// @file NesCanvas.hpp
+/// @brief FLTK widget that turns keyboard input into an NES button mask.
 #pragma once
 #include "libretro.h"
 #include <FL/Enumerations.H>
@@ -6,9 +8,17 @@
 #include <cctype>
 #include <cstdint>
 
+/// @brief Game display area that also tracks keyboard input as NES buttons.
+///
+/// Key mapping: arrows = D-pad, Enter = Start, Shift = Select,
+/// Z/K = B, X/L = A.
+///
+/// Presses are "latched": a key tapped and released between two frames
+/// still shows up in the next consume_buttons() call.
 class NesCanvas : public Fl_Box {
 public:
-   bool consume_dump_request() {
+    /// @brief Returns whether a RAM dump was requested, and clears the request.
+    bool consume_dump_request() {
         bool req = dump_requested_;
         dump_requested_ = false;
         return req;
@@ -18,13 +28,19 @@ public:
         set_visible_focus();
     }
 
-    // Call this once per frame in on_tick()
+    /// @brief Returns the buttons to apply this frame and clears the latch.
+    ///
+    /// Call exactly once per frame (from on_tick()).
+    /// @return Bitmask of `1 << RETRO_DEVICE_ID_JOYPAD_*` bits.
     uint16_t consume_buttons() {
         uint16_t out = held_buttons_ | latched_buttons_;
         latched_buttons_ = 0;
         return out;
     }
 
+    /// @brief FLTK event handler: updates held/latched buttons on key events.
+    ///
+    /// Losing focus releases all buttons. X11 auto-repeat key-ups are ignored.
     int handle(int event) override {
         switch (event) {
             case FL_FOCUS:
@@ -65,7 +81,12 @@ public:
     }
 
 private:
-    bool dump_requested_ = false;
+    bool dump_requested_ = false;  ///< RAM dump request flag (nothing sets it yet).
+
+    /// @brief Maps an FLTK key to one NES button bit.
+    /// @param key  FLTK key code from Fl::event_key().
+    /// @param text Fl::event_text(), used as a fallback for non-ASCII key codes.
+    /// @return The button bit, or 0 if the key isn't mapped.
     static uint16_t map_key(int key, const char* text) {
         switch (key) {
             case FL_Up:       return (1 << RETRO_DEVICE_ID_JOYPAD_UP);
@@ -99,6 +120,6 @@ private:
         }
     }
 
-    uint16_t held_buttons_ = 0;
-    uint16_t latched_buttons_ = 0;
+    uint16_t held_buttons_ = 0;     ///< Buttons currently held down.
+    uint16_t latched_buttons_ = 0;  ///< Buttons pressed since the last consume_buttons().
 };
