@@ -111,6 +111,17 @@ TEST(ZeldaGameTest, InvalidStateFileIsReplaced) {
     std::filesystem::remove(path);
 }
 
+TEST(ZeldaGameTest, MissingBootFileFailsWhenStateMustBeCreated) {
+    REQUIRE_ASSETS();
+    const auto path = std::filesystem::temp_directory_path() / "nes_test_noboot.state";
+    std::filesystem::remove(path);
+
+    ZeldaGame g;
+    EXPECT_FALSE(g.init("./lib/fceumm_libretro.so", "./roms/LegendofZelda.nes",
+                        path.string(), "./data/does_not_exist.csv"));
+    EXPECT_FALSE(std::filesystem::exists(path));
+}
+
 TEST(ZeldaGameTest, MissingRomFails) {
     REQUIRE_ASSETS();
     ZeldaGame g;

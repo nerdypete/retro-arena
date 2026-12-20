@@ -1,0 +1,23 @@
+# Boot sequence: presses through the title and file-select screens to reach gameplay.
+# Each row holds the buttons for that many frames. Buttons are joined with '+'
+# (e.g. A+B); NONE means no buttons. Names: B Y SELECT START UP DOWN LEFT RIGHT A X L R
+buttons,frames
+NONE,180
+START,5
+NONE,60
+START,5
+NONE,45
+A,5
+NONE,15
+START,5
+NONE,45
+SELECT,5
+NONE,45
+SELECT,5
+NONE,45
+SELECT,5
+NONE,45
+START,5
+NONE,120
+START,5
+NONE,120

@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <algorithm>
+#include <sstream>
 
 ZeldaGame::ZeldaHudState ZeldaGame::hud_state() const {
     ZeldaHudState s{};
@@ -63,14 +64,49 @@ namespace {
         out.write(reinterpret_cast<const char*>(data.data()), data.size());
         return static_cast<bool>(out);
     }
+
+    /// Strips leading and trailing whitespace.
+    std::string trim(const std::string& s) {
+        const auto first = s.find_first_not_of(" \t\r\n");
+        if (first == std::string::npos) return "";
+        const auto last = s.find_last_not_of(" \t\r\n");
+        return s.substr(first, last - first + 1);
+    }
+
+    /// Parses a '+'-joined list of button names (e.g. "A+B", "NONE") into a
+    /// RETRO_DEVICE_ID_JOYPAD_* bitmask. @return false on an unknown name.
+    bool parse_buttons(const std::string& text, uint16_t& mask) {
+        static const std::pair<const char*, unsigned> names[] = {
+            {"B", RETRO_DEVICE_ID_JOYPAD_B},       {"Y", RETRO_DEVICE_ID_JOYPAD_Y},
+            {"SELECT", RETRO_DEVICE_ID_JOYPAD_SELECT}, {"START", RETRO_DEVICE_ID_JOYPAD_START},
+            {"UP", RETRO_DEVICE_ID_JOYPAD_UP},     {"DOWN", RETRO_DEVICE_ID_JOYPAD_DOWN},
+            {"LEFT", RETRO_DEVICE_ID_JOYPAD_LEFT}, {"RIGHT", RETRO_DEVICE_ID_JOYPAD_RIGHT},
+            {"A", RETRO_DEVICE_ID_JOYPAD_A},       {"X", RETRO_DEVICE_ID_JOYPAD_X},
+            {"L", RETRO_DEVICE_ID_JOYPAD_L},       {"R", RETRO_DEVICE_ID_JOYPAD_R},
+        };
+        mask = 0;
+        std::stringstream ss(text);
+        std::string name;
+        while (std::getline(ss, name, '+')) {
+            name = trim(name);
+            if (name == "NONE") continue;
+            bool found = false;
+            for (const auto& [n, id] : names) {
+                if (name == n) { mask |= 1u << id; found = true; break; }
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
 }  // namespace
 
 bool ZeldaGame::init(const std::string& core_path,
                      const std::string& rom_path,
-                     const std::string& state_path) {
+                     const std::string& state_path,
+                     const std::string& boot_path) {
     if (!core_.init(core_path)) return false;
     if (!load_rom(rom_path)) return false;
-    if (!load_start_state(state_path)) return false;
+    if (!load_start_state(state_path, boot_path)) return false;
 
     reset();
     return true;
@@ -91,16 +127,18 @@ bool ZeldaGame::load_rom(const std::string& rom_path) {
     return true;
 }
 
-bool ZeldaGame::load_start_state(const std::string& state_path) {
+bool ZeldaGame::load_start_state(const std::string& state_path,
+                                 const std::string& boot_path) {
     if (read_file(state_path, start_state_)) {
         if (core_.unserialize(start_state_.data(), start_state_.size())) return true;
         std::cerr << "Save state " << state_path << " is invalid; re-running boot sequence\n";
     }
-    return create_start_state(state_path);
+    return create_start_state(state_path, boot_path);
 }
 
-bool ZeldaGame::create_start_state(const std::string& state_path) {
-    run_boot_sequence();
+bool ZeldaGame::create_start_state(const std::string& state_path,
+                                   const std::string& boot_path) {
+    if (!run_boot_sequence(boot_path)) return false;
 
     start_state_.resize(core_.serialize_size());
     if (!core_.serialize(start_state_.data(), start_state_.size())) {
@@ -115,8 +153,6 @@ bool ZeldaGame::create_start_state(const std::string& state_path) {
     }
     return true;
 }
-
-
 
 float ZeldaGame::compute_reward() {
     float reward = 0.0f;
@@ -143,28 +179,48 @@ bool ZeldaGame::is_done() const {
     return (get_game_mode() == ZeldaMode::DYING.mode); 
 }
 
-void ZeldaGame::run_boot_sequence() {
-    // Fast-forward boot sequence (realtime = false)
-    core_.run_frames(0, 180, false);
-    core_.run_frames(1 << RETRO_DEVICE_ID_JOYPAD_START, 5, false);
-    core_.run_frames(0, 60, false);
-
-    core_.run_frames(1 << RETRO_DEVICE_ID_JOYPAD_START, 5, false);
-    core_.run_frames(0, 45, false);
-    core_.run_frames(1 << RETRO_DEVICE_ID_JOYPAD_A, 5, false);
-    core_.run_frames(0, 15, false);
-    core_.run_frames(1 << RETRO_DEVICE_ID_JOYPAD_START, 5, false);
-    core_.run_frames(0, 45, false);
-
-    for (int i = 0; i < 3; ++i) {
-        core_.run_frames(1 << RETRO_DEVICE_ID_JOYPAD_SELECT, 5, false);
-        core_.run_frames(0, 45, false);
+bool ZeldaGame::run_boot_sequence(const std::string& boot_path) {
+    std::ifstream in(boot_path);
+    if (!in) {
+        std::cerr << "Cannot open boot sequence: " << boot_path << "\n";
+        return false;
     }
 
-    core_.run_frames(1 << RETRO_DEVICE_ID_JOYPAD_START, 5, false);
-    core_.run_frames(0, 120, false);
-    core_.run_frames(1 << RETRO_DEVICE_ID_JOYPAD_START, 5, false);
-    core_.run_frames(0, 120, false);
+    // Parse every row before running any, so a bad file doesn't half-boot the game.
+    struct Press { uint16_t buttons; int frames; };
+    std::vector<Press> presses;
+    std::string line;
+    int line_no = 0;
+    while (std::getline(in, line)) {
+        ++line_no;
+        line = trim(line);
+        if (line.empty() || line[0] == '#' || line == "buttons,frames") continue;
+
+        const auto comma = line.find(',');
+        Press p{};
+        bool ok = comma != std::string::npos &&
+                  parse_buttons(line.substr(0, comma), p.buttons);
+        if (ok) {
+            try {
+                size_t used = 0;
+                const std::string frames = trim(line.substr(comma + 1));
+                p.frames = std::stoi(frames, &used);
+                ok = used == frames.size() && p.frames > 0;
+            } catch (const std::exception&) {
+                ok = false;
+            }
+        }
+        if (!ok) {
+            std::cerr << boot_path << ":" << line_no << ": bad row '" << line
+                      << "' (expected buttons,frames)\n";
+            return false;
+        }
+        presses.push_back(p);
+    }
+
+    // Fast-forward (realtime = false)
+    for (const Press& p : presses) core_.run_frames(p.buttons, p.frames, false);
+    return true;
 }
 
 

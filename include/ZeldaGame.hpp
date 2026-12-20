@@ -28,12 +28,15 @@ public:
 
     /// @brief Loads the core and ROM, then the start state.
     ///
-    /// If @p state_path is missing or invalid, runs the boot sequence and saves
-    /// a new start state there. Ends by calling reset().
-    /// @return false if the core or ROM could not be loaded.
+    /// If @p state_path is missing or invalid, runs the boot sequence read from
+    /// @p boot_path (a CSV of button presses) and saves a new start state there.
+    /// Ends by calling reset().
+    /// @return false if the core or ROM could not be loaded, or the start state
+    ///         had to be created and the boot sequence file could not be read.
     bool init(const std::string& core_path = "./lib/fceumm_libretro.so",
               const std::string& rom_path  = "./roms/LegendofZelda.nes",
-              const std::string& state_path = "zelda_start.state");
+              const std::string& state_path = "zelda_start.state",
+              const std::string& boot_path = "./data/zelda_boot.csv");
 
      
     /// One object slot, read from the object tables (see ZeldaRam::OBJ_TYPE).
@@ -172,11 +175,15 @@ private:
     /// Reads the ROM file into rom_data_ and loads it into the core.
     bool load_rom(const std::string& rom_path);
     /// Restores the start state from @p state_path, or creates it if missing/invalid.
-    bool load_start_state(const std::string& state_path);
+    bool load_start_state(const std::string& state_path, const std::string& boot_path);
     /// Runs the boot sequence, keeps the result in start_state_ and saves it to @p state_path.
-    bool create_start_state(const std::string& state_path);
-    /// Presses through the title and file-select screens to reach gameplay.
-    void run_boot_sequence();
+    bool create_start_state(const std::string& state_path, const std::string& boot_path);
+    /// @brief Presses through the title and file-select screens to reach gameplay.
+    ///
+    /// Reads `buttons,frames` rows from the CSV at @p boot_path (see
+    /// data/zelda_boot.csv) and runs each one.
+    /// @return false if the file can't be opened or has a malformed row.
+    bool run_boot_sequence(const std::string& boot_path);
     /// @}
 
     /// @brief Placeholder reward.
