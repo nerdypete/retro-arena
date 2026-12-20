@@ -23,6 +23,18 @@
             },
             "dependsOn": "Build (CMake)",
             "problemMatcher": []
+        },
+        {
+            "type": "shell",
+            "label": "Coverage (lcov)",
+            "detail": "Run nes_tests and write build/lcov.info for Coverage Gutters",
+            "command": "lcov --zerocounters --directory build -q && (./build/nes_tests || true) && lcov --capture --directory build --output-file build/lcov.info --ignore-errors mismatch,inconsistent,unused -q && lcov --extract build/lcov.info '${workspaceFolder}/src/*' '${workspaceFolder}/include/*' --output-file build/lcov.info --ignore-errors unused -q && lcov --summary build/lcov.info",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Build (CMake)",
+            "problemMatcher": [],
+            "group": "test"
         }
     ]
 }

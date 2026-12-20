@@ -77,12 +77,12 @@ namespace {
     /// RETRO_DEVICE_ID_JOYPAD_* bitmask. @return false on an unknown name.
     bool parse_buttons(const std::string& text, uint16_t& mask) {
         static const std::pair<const char*, unsigned> names[] = {
-            {"B", RETRO_DEVICE_ID_JOYPAD_B},       {"Y", RETRO_DEVICE_ID_JOYPAD_Y},
+            {"B", RETRO_DEVICE_ID_JOYPAD_B},           {"Y", RETRO_DEVICE_ID_JOYPAD_Y},
             {"SELECT", RETRO_DEVICE_ID_JOYPAD_SELECT}, {"START", RETRO_DEVICE_ID_JOYPAD_START},
-            {"UP", RETRO_DEVICE_ID_JOYPAD_UP},     {"DOWN", RETRO_DEVICE_ID_JOYPAD_DOWN},
-            {"LEFT", RETRO_DEVICE_ID_JOYPAD_LEFT}, {"RIGHT", RETRO_DEVICE_ID_JOYPAD_RIGHT},
-            {"A", RETRO_DEVICE_ID_JOYPAD_A},       {"X", RETRO_DEVICE_ID_JOYPAD_X},
-            {"L", RETRO_DEVICE_ID_JOYPAD_L},       {"R", RETRO_DEVICE_ID_JOYPAD_R},
+            {"UP", RETRO_DEVICE_ID_JOYPAD_UP},         {"DOWN", RETRO_DEVICE_ID_JOYPAD_DOWN},
+            {"LEFT", RETRO_DEVICE_ID_JOYPAD_LEFT},     {"RIGHT", RETRO_DEVICE_ID_JOYPAD_RIGHT},
+            {"A", RETRO_DEVICE_ID_JOYPAD_A},           {"X", RETRO_DEVICE_ID_JOYPAD_X},
+            {"L", RETRO_DEVICE_ID_JOYPAD_L},          {"R", RETRO_DEVICE_ID_JOYPAD_R},
         };
         mask = 0;
         std::stringstream ss(text);

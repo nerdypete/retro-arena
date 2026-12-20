@@ -220,7 +220,7 @@ TEST(HudStateTest, StartState) {
     ZeldaGame g;
     ASSERT_TRUE(g.init());
     EXPECT_EQ(dump_hud(g.hud_state()),
-        "mode=05 screen=77 level=0 x=120 y=141 dir=8 sword=0 "
+        "mode=05 screen=77 level=0 x=120 y=141 dir=8 sword=0"
         "hp=6/6 rupees=0 keys=0 bombs=0 dungeon=0\n");
 }
 

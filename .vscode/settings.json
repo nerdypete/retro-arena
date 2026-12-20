@@ -6,6 +6,10 @@
     "cmake.coverageInfoFiles": [
         "${workspaceFolder}/build/lcov.info"
     ],
+    "coverage-gutters.coverageBaseDir": "build",
+    "coverage-gutters.coverageFileNames": ["lcov.info"],
+    "coverage-gutters.showLineCoverage": true,
+    "coverage-gutters.showRulerCoverage": true,
     "clangd.arguments": [
         "--compile-commands-dir=${workspaceFolder}/build"
     ]
