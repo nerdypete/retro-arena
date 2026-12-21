@@ -40,6 +40,7 @@ endif()
 # nes_core: emulator + game logic, shared by nes_live and nes_tests
 # ---------------------------------------------------------------------------
 add_library(nes_core STATIC
+    src/BootScript.cpp
     src/GameStreamer.cpp
     src/NesCore.cpp
     src/ZeldaGame.cpp
@@ -65,6 +66,7 @@ if(GTest_FOUND)
     enable_testing()
 
     add_executable(nes_tests
+        tests/BootScript_test.cpp
         tests/GameStreamer_test.cpp
         tests/NesCore_test.cpp
         tests/ZeldaGame_test.cpp
