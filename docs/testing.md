@@ -21,9 +21,10 @@ One test file per class:
 
 | File | Tests | Needs ROM/core? |
 |---|---|---|
+| `tests/BootScript_test.cpp` | `ParseButtonsTest`, `BootScriptTest`: boot CSV parsing from plain strings (bad rows, comments, line numbers) | no |
 | `tests/GameStreamer_test.cpp` | streaming with a fake pipe, error when the pipe fails | no |
 | `tests/NesCore_test.cpp` | `peek_ram` / `poke_ram` checks (in progress) | not for the error cases |
-| `tests/ZeldaGame_test.cpp` | `ZeldaGameTest`: start state, reset determinism, frame skip, one-instance rule, setting health, missing/invalid state file, missing boot CSV, missing ROM | yes |
+| `tests/ZeldaGame_test.cpp` | `ZeldaGameTest`: start state, reset determinism, frame skip, one-instance rule, setting health (and its clamping), object-slot range check, missing/invalid state file, missing boot CSV, missing ROM | yes |
 | | `DecodeHealthTest`: health decoding at each boundary | no |
 | | `HudStateTest`: characterization tests that pin `hud_state()`'s output | yes |
 
@@ -86,5 +87,5 @@ TEST(DecodeHealthTest, TookOneHit) {
 
 - `NesCore`: `poke_ram(0x800, …)` and `peek_ram(0x800)` throw `std::out_of_range`; both throw `std::runtime_error` before a game is loaded.
 - `encode_health`: specific values, and the round trip for 0–32 half-hearts.
-- `set_health_halves`: every value from 0 to max reads back correctly; 100 is clamped to the max; −5 becomes 0; the max doesn't change.
+- `set_health_halves`: every value from 0 to max reads back correctly (clamping is covered by `SetHealthReturnsClampedValue`).
 - `set_health_halves` with `0x00` poked into RAM address `0x0F`, which guards against a bug that was fixed.

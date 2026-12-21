@@ -5,8 +5,9 @@
 #include <fstream>
 #include <iostream>
 #include <algorithm>
-#include <sstream>
+#include <stdexcept>
 
+#include "BootScript.hpp"
 #include "NesCore.hpp"
 #include "RamField.hpp"
 #include "ZeldaObjects.hpp"
@@ -30,40 +31,6 @@ namespace {
         std::ofstream out(path, std::ios::binary);
         out.write(reinterpret_cast<const char*>(data.data()), data.size());
         return static_cast<bool>(out);
-    }
-
-    /// Strips leading and trailing whitespace.
-    std::string trim(const std::string& s) {
-        const auto first = s.find_first_not_of(" \t\r\n");
-        if (first == std::string::npos) return "";
-        const auto last = s.find_last_not_of(" \t\r\n");
-        return s.substr(first, last - first + 1);
-    }
-
-    /// Parses a '+'-joined list of button names (e.g. "A+B", "NONE") into a
-    /// RETRO_DEVICE_ID_JOYPAD_* bitmask. @return false on an unknown name.
-    bool parse_buttons(const std::string& text, uint16_t& mask) {
-        static const std::pair<const char*, unsigned> names[] = {
-            {"B", RETRO_DEVICE_ID_JOYPAD_B},           {"Y", RETRO_DEVICE_ID_JOYPAD_Y},
-            {"SELECT", RETRO_DEVICE_ID_JOYPAD_SELECT}, {"START", RETRO_DEVICE_ID_JOYPAD_START},
-            {"UP", RETRO_DEVICE_ID_JOYPAD_UP},         {"DOWN", RETRO_DEVICE_ID_JOYPAD_DOWN},
-            {"LEFT", RETRO_DEVICE_ID_JOYPAD_LEFT},     {"RIGHT", RETRO_DEVICE_ID_JOYPAD_RIGHT},
-            {"A", RETRO_DEVICE_ID_JOYPAD_A},           {"X", RETRO_DEVICE_ID_JOYPAD_X},
-            {"L", RETRO_DEVICE_ID_JOYPAD_L},          {"R", RETRO_DEVICE_ID_JOYPAD_R},
-        };
-        mask = 0;
-        std::stringstream ss(text);
-        std::string name;
-        while (std::getline(ss, name, '+')) {
-            name = trim(name);
-            if (name == "NONE") continue;
-            bool found = false;
-            for (const auto& [n, id] : names) {
-                if (name == n) { mask |= 1u << id; found = true; break; }
-            }
-            if (!found) return false;
-        }
-        return true;
     }
 }  // namespace
 
@@ -133,45 +100,26 @@ bool ZeldaGame::run_boot_sequence(const std::string& boot_path) {
         return false;
     }
 
-    // Parse every row before running any, so a bad file doesn't half-boot the game.
-    struct Press { uint16_t buttons; int frames; };
-    std::vector<Press> presses;
-    std::string line;
-    int line_no = 0;
-    while (std::getline(in, line)) {
-        ++line_no;
-        line = trim(line);
-        if (line.empty() || line[0] == '#' || line == "buttons,frames") continue;
-
-        const auto comma = line.find(',');
-        Press p{};
-        bool ok = comma != std::string::npos &&
-                  parse_buttons(line.substr(0, comma), p.buttons);
-        if (ok) {
-            try {
-                size_t used = 0;
-                const std::string frames = trim(line.substr(comma + 1));
-                p.frames = std::stoi(frames, &used);
-                ok = used == frames.size() && p.frames > 0;
-            } catch (const std::exception&) {
-                ok = false;
-            }
-        }
-        if (!ok) {
-            std::cerr << boot_path << ":" << line_no << ": bad row '" << line
-                      << "' (expected buttons,frames)\n";
-            return false;
-        }
-        presses.push_back(p);
+    // The parser checks every row before we run any, so a bad file can't half-boot the game.
+    std::vector<ButtonPress> presses;
+    std::string error;
+    if (!parse_boot_script(in, presses, error)) {
+        std::cerr << boot_path << ":" << error << "\n";
+        return false;
     }
 
     // Fast-forward (realtime = false)
-    for (const Press& p : presses) core_.run_frames(p.buttons, p.frames, false);
+    for (const ButtonPress& p : presses) core_.run_frames(p.buttons, p.frames, false);
     return true;
 }
 
 void ZeldaGame::reset() {
-    core_.unserialize(start_state_.data(), start_state_.size());
+    // init() already checked this state, so a failure here is a bug, not bad
+    // input: throw rather than quietly start the episode from the wrong place.
+    if (!core_.unserialize(start_state_.data(), start_state_.size())) {
+        throw std::runtime_error("ZeldaGame::reset: could not restore the start state "
+                                 "(was init() called and successful?)");
+    }
     // Run 1 frame so width(), height(), and frame() are populated
     core_.set_render(true);
     core_.run_frames(0, 1, false);
@@ -318,23 +266,36 @@ int ZeldaGame::low_nibble(uint8_t value) {
     return value & 0x0F;
 }
 
+uint8_t ZeldaGame::with_low_nibble(uint8_t byte, int nibble) {
+    return static_cast<uint8_t>((byte & 0xF0) | (nibble & 0x0F));
+}
+
 /*—————————————————————————————————————————————————————————————————————————————*/
 /*                               Memory Access                                 */
 /*—————————————————————————————————————————————————————————————————————————————*/
 
 /*
-*    Core Memory function. 
-*    Allows for every memory write to go through a single function
+*    Core Memory functions.
+*    Every RAM read and write goes through these two, so the slot check
+*    below (and any future logging or ZeldaMemory split) lives in one place.
 */
+void ZeldaGame::check_slot(const RamField& field, uint8_t slot) {
+    if (slot >= field.count) {
+        throw std::out_of_range(std::string("ZeldaGame: slot ") +
+                                     std::to_string(slot) + " out of range for " +
+                                     field.name + " (" +
+                                     std::to_string(field.count) + " slots)"
+        );
+    }
+}
+
 void ZeldaGame::write(const RamField& field, uint8_t value, uint8_t slot) {
+    check_slot(field, slot);
     core_.poke_ram(field.address + slot,  value);
 }
 
-/*
-*    Core Memory function. 
-*    Allows for every memory read to go through a single function
-*/
 uint8_t ZeldaGame::read(const RamField& field, uint8_t slot) const {
+    check_slot(field, slot);
     return core_.peek_ram(field.address + slot);
 }
 
@@ -367,15 +328,16 @@ int ZeldaGame::set_health_halves(int halves) {
     // Get the encoded hearts
     const RawHealthBytes encoded = encode_health(halves);
 
+    // Keep the high nibble (heart containers); replace only the full-heart count.
     write(
         ZeldaRam::HEARTS,
-        (read(ZeldaRam::HEARTS) & 0xF0) | (encoded.hearts_low & 0x0F) );
+        with_low_nibble(read(ZeldaRam::HEARTS), encoded.hearts_low) );
 
     write(
         ZeldaRam::PARTIAL,
         encoded.partial        
     );
-    return 0;
+    return halves;
 }
 
 

@@ -105,6 +105,8 @@ public:
     ///
     /// Restores the start state (kept in memory, so this is cheap) and runs one
     /// frame so frame() is valid. Clears per-episode tracking used by the reward.
+    /// @throws std::runtime_error if the start state can't be restored
+    ///         (e.g. init() wasn't called or failed).
     void reset();
 
     /// @brief Advances the game.
@@ -183,6 +185,7 @@ public:
     /// @brief Reads one object slot from the ZeldaRam::OBJ_* tables.
     /// @param slot ZeldaRam::FIRST_OBJ_SLOT..LAST_OBJ_SLOT (0 is Link).
     /// @return The slot's type, position and direction; id 0 means empty.
+    /// @throws std::out_of_range if @p slot > ZeldaRam::LAST_OBJ_SLOT.
     ObjectInfo get_object(uint8_t slot) const;
     /// @}
 
@@ -193,7 +196,7 @@ public:
     ///
     /// Writes through NesCore::poke_ram() and keeps the heart-container count.
     /// @param halves New health in half-hearts.
-    /// @return Currently always 0.
+    /// @return The health actually set, after clamping.
     int set_health_halves(int halves);
     /// @}
     
@@ -220,8 +223,8 @@ private:
     bool create_start_state(const std::string& state_path, const std::string& boot_path);
     /// @brief Presses through the title and file-select screens to reach gameplay.
     ///
-    /// Reads `buttons,frames` rows from the CSV at @p boot_path (see
-    /// data/zelda_boot.csv) and runs each one in fast-forward. Every row is
+    /// Parses the CSV at @p boot_path with parse_boot_script() (see
+    /// data/zelda_boot.csv) and runs each row in fast-forward. Every row is
     /// checked before any is run.
     /// @param boot_path Path to the CSV.
     /// @return false if the file can't be opened or has a malformed row.
@@ -248,9 +251,13 @@ private:
     std::size_t screen_key() const;
     /// @brief Reads @p field, offset by @p slot for the object tables.
     /// @return The byte at `field.address + slot`.
+    /// @throws std::out_of_range if @p slot >= field.count, or as NesCore::peek_ram().
     uint8_t read(const RamField& field, uint8_t slot = 0) const;
-    /// @brief Writes @p value to @p RamField.address&, offset by @p slot
+    /// @brief Writes @p value to @p field, offset by @p slot for the object tables.
+    /// @throws std::out_of_range if @p slot >= field.count, or as NesCore::poke_ram().
     void write(const RamField& field, uint8_t value, uint8_t slot = 0);
+    /// @throws std::out_of_range if @p slot isn't one of @p field's 0..count-1 slots.
+    static void check_slot(const RamField& field, uint8_t slot);
     /// @name Health decoding helpers
     /// @{
 
@@ -261,6 +268,8 @@ private:
     static int high_nibble(uint8_t hearts);
     /// @return Bits 0..3 of @p hearts.
     static int low_nibble(uint8_t hearts);
+    /// @return @p byte with its low 4 bits replaced by @p nibble (high 4 bits kept).
+    static uint8_t with_low_nibble(uint8_t byte, int nibble);
     
     /// @brief Byte for ZeldaRam::PARTIAL holding @p halves_in_heart half-hearts.
     /// @return 0x00 (0 or less), PARTIAL_HEART (1) or FULL_HEART (2 or more).

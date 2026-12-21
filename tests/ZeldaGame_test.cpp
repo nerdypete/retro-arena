@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "ZeldaGame.hpp"
+#include "ZeldaRam.hpp"
 
 #include <cstdio>
 #include <filesystem>
@@ -132,6 +133,41 @@ TEST(ZeldaGameTest, SecondInstanceThrows) {
     REQUIRE_ASSETS();
     ZeldaGame g;
     EXPECT_THROW({ ZeldaGame other; }, std::logic_error);
+}
+
+TEST(ZeldaGameTest, ObjectSlotPastTableThrows) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    ASSERT_TRUE(g.init());
+    EXPECT_NO_THROW(g.get_object(ZeldaRam::LAST_OBJ_SLOT));
+    EXPECT_NO_THROW(g.get_object(0));  // Link's slot
+    // One past the table would silently read the next table's byte without the check.
+    EXPECT_THROW(g.get_object(ZeldaRam::LAST_OBJ_SLOT + 1), std::out_of_range);
+
+    // The message names the field, so the failing read is easy to find.
+    try {
+        g.get_object(ZeldaRam::LAST_OBJ_SLOT + 1);
+        FAIL() << "expected std::out_of_range";
+    } catch (const std::out_of_range& e) {
+        EXPECT_STREQ(e.what(), "ZeldaGame: slot 11 out of range for obj_type (11 slots)");
+    }
+}
+
+TEST(ZeldaGameTest, SetHealthReturnsClampedValue) {
+    REQUIRE_ASSETS();
+    ZeldaGame g;
+    ASSERT_TRUE(g.init());
+    const int max = g.get_max_health_halves();
+
+    EXPECT_EQ(g.set_health_halves(100), max);
+    EXPECT_EQ(g.get_health_halves(), max);
+
+    EXPECT_EQ(g.set_health_halves(-5), 0);
+    EXPECT_EQ(g.get_health_halves(), 0);
+
+    EXPECT_EQ(g.set_health_halves(3), 3);
+    EXPECT_EQ(g.get_health_halves(), 3);
+    EXPECT_EQ(g.get_max_health_halves(), max) << "containers must not change";
 }
 
 TEST(DecodeHealthTest, FullHealthAtStart){

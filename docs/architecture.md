@@ -108,6 +108,8 @@ Each step makes the next one easier. Keep the tests passing after every change.
 - Named RAM fields: `RamField` (`include/RamField.hpp`), the `ZeldaRam` addresses and `ZeldaMode` values (`include/ZeldaRam.hpp`).
 - Checked memory access (`peek_ram` / `poke_ram`), and getters so that game logic doesn't read RAM directly (`reset`, `compute_reward`, `is_done`).
 - Enemy and projectile name tables moved out of `ZeldaGame` into `ZeldaObjects` (`include/ZeldaObjects.hpp`).
+- All RAM access goes through `read()` / `write()`, which reject a slot outside the field's `RamField::count` (so `read(HEARTS, 3)` throws instead of reading another byte).
+- Boot-script parsing is a pure function (`parse_boot_script()`, `include/BootScript.hpp`), tested without the emulator.
 - `hud_state()` reads RAM only through getters, including the object-slot tables (`ZeldaRam::OBJ_*`, `get_object()`). Characterization tests (`HudStateTest`) pin its output.
 
 ### 1. Fill the test gaps
