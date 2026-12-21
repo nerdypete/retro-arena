@@ -1,3 +1,5 @@
+/// @file GameStreamer.cpp
+/// @brief GameStreamer implementation.
 #include "GameStreamer.hpp"
 #include <stdexcept>
 #include <utility>

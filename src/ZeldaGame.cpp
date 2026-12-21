@@ -1,3 +1,5 @@
+/// @file ZeldaGame.cpp
+/// @brief ZeldaGame implementation: init, boot sequence, RL loop, reward and RAM getters.
 #include "ZeldaGame.hpp"
 #include "NesCore.hpp"
 #include "ZeldaObjects.hpp"
@@ -25,6 +27,7 @@ ZeldaGame::ZeldaHudState ZeldaGame::hud_state() const {
     s.rupees = get_rupees();
     s.keys   = get_keys();
     s.in_dungeon = (s.level != 0);
+    
 
     const HealthInfo health = get_health();
     s.health_halves     = health.current_halves;
@@ -279,6 +282,8 @@ ZeldaGame::HealthInfo ZeldaGame::decode_health(uint8_t hearts, uint8_t partial) 
         containers * 2
     };
 }
+/// @brief Byte for ZeldaRam::PARTIAL holding @p halves_in_heart half-hearts.
+/// @return 0x00 (0 or less), PARTIAL_HEART (1) or FULL_HEART (2 or more).
 static uint8_t halves_to_partial(int halves_in_heart) {
     if (halves_in_heart <= 0) return 0x00;
     if (halves_in_heart == 1) return PARTIAL_HEART;   // 0x7F

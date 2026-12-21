@@ -1,3 +1,5 @@
+/// @file NesCore.cpp
+/// @brief NesCore implementation: dlopen()/dlsym() loading and the libretro callbacks.
 #include "../include/NesCore.hpp"
 
 #include <cstddef>
@@ -9,6 +11,8 @@
 #include <thread>
 
 namespace {
+/// @brief Looks up @p name in the core and casts it to function-pointer type @p T.
+/// @throws std::runtime_error if the symbol is missing.
 template <typename T>
 T load_sym(void* handle, const char* name) {
     void* sym = dlsym(handle, name);

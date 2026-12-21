@@ -1,3 +1,5 @@
+/// @file ZeldaObjects.cpp
+/// @brief The enemy and projectile name tables.
 #include "../include/ZeldaObjects.hpp"
 
 //TODO: Move this to a map

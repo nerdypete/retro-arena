@@ -1,4 +1,5 @@
-// src/term.cpp
+/// @file term.cpp
+/// @brief RawTerminalGuard implementation (Linux evdev keyboard input).
 #include "../include/term.hpp"
 #include "../lib/libretro.h"
 
@@ -9,6 +10,10 @@
 #include <unistd.h>
 
 namespace {
+/// @brief Finds a keyboard among `/dev/input/event*`.
+///
+/// Picks the first device that reports EV_KEY events and has an Up-arrow key.
+/// @return A non-blocking read-only file descriptor, or -1 if none was found.
 int open_keyboard_evdev() {
     for (const auto& entry : std::filesystem::directory_iterator("/dev/input")) {
         std::string path = entry.path().string();

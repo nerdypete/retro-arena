@@ -1,6 +1,6 @@
 # Zelda RAM map
 
-The NES has 2 KB of RAM, at addresses `0x000`–`0x7FF`. These are the addresses `ZeldaGame` reads.
+The NES has 2 KB of RAM, at addresses `0x000`–`0x7FF`. These are the addresses `ZeldaGame` reads. In code they're `RamField` constants in the `ZeldaRam` namespace (`include/ZeldaRam.hpp`).
 
 **How sure we are matters**: rewards and "done" signals built on a wrong address train an agent on wrong information. Each entry is marked:
 
@@ -12,27 +12,27 @@ The NES has 2 KB of RAM, at addresses `0x000`–`0x7FF`. These are the addresses
 
 | Address | Name in code | Meaning | Status |
 |---|---|---|---|
-| `0x0010` | `RAM_LEVEL` | 0 = overworld, 1–9 = dungeon number | ❓ |
-| `0x0012` | `RAM_GAME_MODE` | what the game is doing (see below) | ✅ for `0x05` and `0x11` |
-| `0x0070` | (raw) | Link's X position | ⚠️ changes when walking left/right |
-| `0x0084` | (raw) | Link's Y position | ⚠️ |
-| `0x0098` | (raw) | Link's facing direction (`1` right, `2` left, `4` down, `8` up) | ❓ |
-| `0x00EB` | `RAM_SCREEN` | current screen / map location | ⚠️ changes on screen scroll (start screen is `0x77`) |
-| `0x0350`–`0x0359` | (raw) | object type in slots 1–10 (enemies, projectiles) | ⚠️ |
-| `0x0071`+, `0x0085`+, `0x0099`+ | (raw) | X, Y, direction of object slots 1–10 | ⚠️ |
-| `0x0657` | (raw) | sword | ❓ |
-| `0x0658` | (raw) | bombs | ❓ |
-| `0x066D` | (raw) | rupees | ❓ |
-| `0x066E` | (raw) | keys | ❓ |
-| `0x066F` | `RAM_HEARTS` | heart containers and full hearts (see below) | ✅ |
-| `0x0670` | `RAM_PARTIAL` | how full the "current" heart is (see below) | ✅ |
+| `0x0010` | `LEVEL` | 0 = overworld, 1–9 = dungeon number | ❓ |
+| `0x0012` | `GAME_MODE` | what the game is doing (see below) | ✅ for `0x05` and `0x11` |
+| `0x0070` | `X` | Link's X position | ⚠️ changes when walking left/right |
+| `0x0084` | `Y` | Link's Y position | ⚠️ |
+| `0x0098` | `DIR` | Link's facing direction (`1` right, `2` left, `4` down, `8` up) | ❓ |
+| `0x00EB` | `SCREEN` | current screen / map location | ⚠️ changes on screen scroll (start screen is `0x77`) |
+| `0x0350`–`0x0359` | `OBJ_TYPE` (`0x034F` + slot) | object type in slots 1–10 (enemies, projectiles) | ⚠️ |
+| `0x0071`+, `0x0085`+, `0x0099`+ | `OBJ_X`, `OBJ_Y`, `OBJ_DIR` (+ slot) | X, Y, direction of object slots 1–10 | ⚠️ |
+| `0x0657` | `SWORD` | sword | ❓ |
+| `0x0658` | `BOMBS` | bombs | ❓ |
+| `0x066D` | `RUPEES` | rupees | ❓ |
+| `0x066E` | `KEYS` | keys | ❓ |
+| `0x066F` | `HEARTS` | heart containers and full hearts (see below) | ✅ |
+| `0x0670` | `PARTIAL` | how full the "current" heart is (see below) | ✅ |
 
 ## Game mode (`0x0012`)
 
 | Value | Meaning | Status |
 |---|---|---|
-| `0x05` | normal play | ✅ |
-| `0x11` | Link is dying; used for `is_done()` | ✅ seen at every death in random play |
+| `0x05` | normal play (`ZeldaMode::NORMAL`) | ✅ |
+| `0x11` | Link is dying (`ZeldaMode::DYING`); used for `is_done()` | ✅ seen at every death in random play |
 | `0x04`, `0x06`, `0x07` | seen around screen scrolling | ⚠️ |
 | `0x0A`, `0x0B`, `0x10` | seen when entering and leaving caves | ⚠️ |
 

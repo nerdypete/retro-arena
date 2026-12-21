@@ -25,7 +25,11 @@ private:
     PipeOpener opener_;      ///< Injected pipe opener.
     PipeCloser closer_;      ///< Injected pipe closer.
 
-    /// Builds the ffmpeg command for this frame size and opens the pipe.
+    /// @brief Builds the ffmpeg command for this frame size and opens the pipe.
+    ///
+    /// ffmpeg scales to 512x480 (nearest neighbour), encodes H.264 and sends MPEG-TS to url_.
+    /// @param width, height Size of the incoming frames.
+    /// @throws std::runtime_error if the opener returns nullptr.
     void init(unsigned width, unsigned height);
 
 public:
@@ -43,6 +47,8 @@ public:
     ~GameStreamer() override;
 
     /// @brief Writes one frame to the pipe, opening it on the first call.
+    /// @param rgb           RGB24 pixels (width * height * 3 bytes).
+    /// @param width, height Frame size; only used to open the pipe on the first call.
     /// @throws std::runtime_error if the pipe can't be opened.
     void onFrame(const std::vector<uint8_t>& rgb, unsigned width, unsigned height) override;
     /// @return The last command line given to the opener (empty if none yet).

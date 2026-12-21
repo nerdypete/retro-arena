@@ -23,10 +23,25 @@ One test file per class:
 |---|---|---|
 | `tests/GameStreamer_test.cpp` | streaming with a fake pipe, error when the pipe fails | no |
 | `tests/NesCore_test.cpp` | `peek_ram` / `poke_ram` checks (in progress) | not for the error cases |
-| `tests/ZeldaGame_test.cpp` | `ZeldaGameTest`: start state, reset determinism, frame skip, one-instance rule, setting health | yes |
+| `tests/ZeldaGame_test.cpp` | `ZeldaGameTest`: start state, reset determinism, frame skip, one-instance rule, setting health, missing/invalid state file, missing boot CSV, missing ROM | yes |
 | | `DecodeHealthTest`: health decoding at each boundary | no |
+| | `HudStateTest`: characterization tests that pin `hud_state()`'s output | yes |
 
 **Adding a new test file?** List it in `add_executable(nes_tests ...)` in `CMakeLists.txt`, or it won't be compiled. Adding a `TEST` to an existing file needs no CMake change.
+
+## Code coverage
+
+The CMake option `ENABLE_COVERAGE` (on in `.vscode/settings.json`) builds with `--coverage`. In VSCodium, run the task **Coverage (lcov)**: it builds, runs `nes_tests`, and writes `build/lcov.info` for your `src/` and `include/` files. The Coverage Gutters extension then marks covered and missed lines (click **Watch** in the status bar).
+
+From a terminal, the same steps are:
+
+```bash
+lcov --zerocounters --directory build
+./build/nes_tests
+lcov --capture --directory build --output-file build/lcov.info --ignore-errors mismatch,inconsistent,unused
+lcov --extract build/lcov.info "$PWD/src/*" "$PWD/include/*" --output-file build/lcov.info
+lcov --summary build/lcov.info
+```
 
 ## Tests that need the game
 

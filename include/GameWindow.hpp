@@ -16,7 +16,9 @@ public:
     GameWindow(int w, int h, const char* title, NesCanvas* canvas)
         : Fl_Double_Window(w, h, title), canvas_(canvas) {}
 
-    /// Sends FL_KEYDOWN / FL_KEYUP to the canvas; everything else goes to the window.
+    /// @brief Sends FL_KEYDOWN / FL_KEYUP to the canvas; everything else goes to the window.
+    /// @param event FLTK event type.
+    /// @return Nonzero if the event was handled.
     int handle(int event) override {
         if (event == FL_KEYDOWN || event == FL_KEYUP) {
             return canvas_->handle(event);

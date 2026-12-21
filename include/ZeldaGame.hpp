@@ -21,6 +21,8 @@
 ///     auto r = game.step(buttons, 4);
 /// }
 /// @endcode
+///
+/// @warning Only one ZeldaGame can exist per process, because it owns a NesCore.
 /// @see docs/rl-interface.md, docs/zelda-ram-map.md
 class ZeldaGame {
 public:
@@ -31,6 +33,11 @@ public:
     /// If @p state_path is missing or invalid, runs the boot sequence read from
     /// @p boot_path (a CSV of button presses) and saves a new start state there.
     /// Ends by calling reset().
+    /// @param core_path  Path to the libretro core `.so`.
+    /// @param rom_path   Path to the Zelda ROM.
+    /// @param state_path Start-state cache: loaded if valid, otherwise (re)written.
+    /// @param boot_path  CSV of `buttons,frames` rows; only read when the start
+    ///                   state has to be created (see data/zelda_boot.csv).
     /// @return false if the core or ROM could not be loaded, or the start state
     ///         had to be created and the boot sequence file could not be read.
     bool init(const std::string& core_path = "./lib/fceumm_libretro.so",
@@ -106,56 +113,76 @@ public:
     /// reward. Stops early if Link dies. Only the last frame is rendered.
     /// @param buttons Bitmask of `1 << RETRO_DEVICE_ID_JOYPAD_*`.
     /// @param frames  Number of frames to hold the buttons (>= 1).
+    /// @return The summed reward, and whether Link died.
     StepResult step(uint16_t buttons, int frames = 1);
 
     /// @brief Enables or disables rendering.
     ///
     /// When false, no frames are converted to RGB at all (fastest; use when the
     /// model only reads RAM). frame() then keeps returning the last rendered image.
+    /// @param enabled Whether step() renders its last frame.
     void set_render(bool enabled) { render_ = enabled; }
 
-    /// @return true while Link is dying (game mode == #MODE_DYING).
+    /// @return true while Link is dying (ZeldaRam::GAME_MODE == ZeldaMode::DYING).
     bool is_done() const;
     /// @}
 
     /// @name Health
     /// @{
-    HealthInfo get_health() const;      ///< Current and max health, decoded from RAM.
-    int get_health_halves() const;      ///< Current health in half-hearts (3 hearts = 6).
-    int get_max_health_halves() const;  ///< Heart containers * 2.
+
+    /// @brief Reads and decodes ZeldaRam::HEARTS and ZeldaRam::PARTIAL.
+    /// @return Current and max health in half-hearts.
+    HealthInfo get_health() const;
+    /// @return Current health in half-hearts (3 hearts = 6).
+    int get_health_halves() const;
+    /// @return Heart containers * 2.
+    int get_max_health_halves() const;
     /// @brief Converts RAM bytes 0x066F / 0x0670 to half-hearts. Pure function.
+    /// @param hearts  Byte at ZeldaRam::HEARTS (hi nibble: containers - 1, lo nibble: full hearts).
+    /// @param partial Byte at ZeldaRam::PARTIAL (the extra heart).
+    /// @return Current and max health in half-hearts.
+    /// @see docs/zelda-ram-map.md, "Health encoding".
     static HealthInfo decode_health(uint8_t hearts, uint8_t partial);
     /// @brief Converts half-hearts to the RAM bytes for 0x066F (low nibble) / 0x0670. Pure function.
+    /// @param halves Health in half-hearts; 0 or less gives {0x00, 0x00}.
+    /// @return The low nibble for ZeldaRam::HEARTS and the byte for ZeldaRam::PARTIAL.
+    ///         The caller must keep the high nibble (container count) of HEARTS.
     static RawHealthBytes encode_health(int halves);
     /// @}
 
 
     /// @name Observation access
     /// @{
-        /// Direct access to the latest RGB24 framebuffer (256x240 for NES).
+        /// @return The latest RGB24 framebuffer (256x240 for NES), row-major.
         const std::vector<uint8_t>& frame() const { return core_.screen_rgb_; }
-        unsigned width() const { return core_.width_; }    ///< Frame width in pixels.
-        unsigned height() const { return core_.height_; }  ///< Frame height in pixels.
-        const uint8_t* ram() const { return core_.system_ram(); }  ///< Read-only system RAM.
+        /// @return Frame width in pixels.
+        unsigned width() const { return core_.width_; }
+        /// @return Frame height in pixels.
+        unsigned height() const { return core_.height_; }
+        /// @return Read-only pointer to the 2 KB of system RAM, or nullptr before a game is loaded.
+        const uint8_t* ram() const { return core_.system_ram(); }
 
         /// @brief Gathers Link's state, inventory, enemies and projectiles from RAM.
+        /// @return The snapshot, or a zeroed one if no game is loaded.
         ZeldaHudState hud_state() const;
     /// @}
 
     /// @name Game state getters
     /// Each reads one RAM field from ZeldaRam.
     /// @{
-    int get_game_mode() const;
-    int get_level() const;
-    int get_screen() const;
-    int get_x() const;       ///< Link's X.
-    int get_y() const;       ///< Link's Y.
-    int get_dir() const;     ///< Link's facing direction.
-    int get_sword() const;
-    int get_bombs() const;
-    int get_rupees() const;
-    int get_keys() const;
-    /// @brief Reads one object slot (ZeldaRam::FIRST_OBJ_SLOT..LAST_OBJ_SLOT).
+    int get_game_mode() const;  ///< @return ZeldaRam::GAME_MODE; compare with ZeldaMode values.
+    int get_level() const;      ///< @return ZeldaRam::LEVEL: 0 = overworld, 1..9 = dungeon.
+    int get_screen() const;     ///< @return ZeldaRam::SCREEN: screen within the level.
+    int get_x() const;          ///< @return ZeldaRam::X: Link's X.
+    int get_y() const;          ///< @return ZeldaRam::Y: Link's Y.
+    int get_dir() const;        ///< @return ZeldaRam::DIR: Link's facing direction.
+    int get_sword() const;      ///< @return ZeldaRam::SWORD: sword level.
+    int get_bombs() const;      ///< @return ZeldaRam::BOMBS: bomb count.
+    int get_rupees() const;     ///< @return ZeldaRam::RUPEES: rupee count.
+    int get_keys() const;       ///< @return ZeldaRam::KEYS: key count.
+    /// @brief Reads one object slot from the ZeldaRam::OBJ_* tables.
+    /// @param slot ZeldaRam::FIRST_OBJ_SLOT..LAST_OBJ_SLOT (0 is Link).
+    /// @return The slot's type, position and direction; id 0 means empty.
     ObjectInfo get_object(uint8_t slot) const;
     /// @}
 
@@ -163,6 +190,9 @@ public:
     /// @{
 
     /// @brief Sets Link's health (a "cheat"), clamped to [0, max].
+    ///
+    /// Writes through NesCore::poke_ram() and keeps the heart-container count.
+    /// @param halves New health in half-hearts.
     /// @return Currently always 0.
     int set_health_halves(int halves);
     /// @}
@@ -172,16 +202,28 @@ public:
 private:
     /// @name init() steps
     /// @{
-    /// Reads the ROM file into rom_data_ and loads it into the core.
+
+    /// @brief Reads the ROM file into rom_data_ and loads it into the core.
+    /// @return false if the file can't be read or the core rejects it.
     bool load_rom(const std::string& rom_path);
-    /// Restores the start state from @p state_path, or creates it if missing/invalid.
+    /// @brief Restores the start state from @p state_path, or creates it if missing/invalid.
+    /// @param state_path Save-state file to load (or create).
+    /// @param boot_path  Boot sequence CSV, passed on to create_start_state().
+    /// @return false only if a new start state was needed and couldn't be made.
     bool load_start_state(const std::string& state_path, const std::string& boot_path);
-    /// Runs the boot sequence, keeps the result in start_state_ and saves it to @p state_path.
+    /// @brief Runs the boot sequence, keeps the result in start_state_ and saves it to @p state_path.
+    ///
+    /// Failing to save the file is only a warning: the state is still in memory.
+    /// @param state_path Where to save the new start state.
+    /// @param boot_path  Boot sequence CSV for run_boot_sequence().
+    /// @return false if the boot sequence or serializing failed.
     bool create_start_state(const std::string& state_path, const std::string& boot_path);
     /// @brief Presses through the title and file-select screens to reach gameplay.
     ///
     /// Reads `buttons,frames` rows from the CSV at @p boot_path (see
-    /// data/zelda_boot.csv) and runs each one.
+    /// data/zelda_boot.csv) and runs each one in fast-forward. Every row is
+    /// checked before any is run.
+    /// @param boot_path Path to the CSV.
     /// @return false if the file can't be opened or has a malformed row.
     bool run_boot_sequence(const std::string& boot_path);
     /// @}
@@ -189,7 +231,10 @@ private:
     /// @brief Placeholder reward.
     ///
     /// +/- health change (in half-hearts) and +1 for each
-    /// screen visited for the first time this episode. Replace with your own.
+    /// screen visited for the first time this episode (counted only in
+    /// ZeldaMode::NORMAL, so scroll transitions don't count). Replace with your own.
+    /// Called once per emulated frame by step().
+    /// @return This frame's reward.
     float compute_reward();
 
     NesCore core_{nullptr};  ///< The emulator. No IFrameSink needed; FLTK reads screen_rgb_ directly.
@@ -198,13 +243,23 @@ private:
     bool render_ = true;                ///< See set_render().
 
     int prev_health_ = 0;            ///< Health at the previous frame, for compute_reward().
-    std::bitset<256 * 10> visited_;  ///< Screens visited this episode, indexed level * 256 + screen.
+    std::bitset<256 * 10> visited_;  ///< Screens visited this episode, indexed by screen_key().
+    /// @return Index into visited_ for the current screen: (level % 10) * 256 + screen.
     std::size_t screen_key() const;
-    /// Reads @p field, offset by @p slot for the object tables.
+    /// @brief Reads @p field, offset by @p slot for the object tables.
+    /// @return The byte at `field.address + slot`.
     uint8_t read(const RamField& field, uint8_t slot = 0) const;
-    
+
+    /// @name Health decoding helpers
+    /// @{
+
+    /// @brief Half-hearts stored in a ZeldaRam::PARTIAL byte.
+    /// @return Half-hearts in the extra heart: 0 (0x00), 1 (0x01..0x7F) or 2 (0x80..0xFF).
     static int partial_to_halves(uint8_t partial);
+    /// @return Bits 4..7 of @p hearts.
     static int high_nibble(uint8_t hearts);
+    /// @return Bits 0..3 of @p hearts.
     static int low_nibble(uint8_t hearts);
+    /// @}
 
 };

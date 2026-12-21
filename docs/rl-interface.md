@@ -33,7 +33,7 @@ To compile against the library, link `build/libnes_core.a` and `-ldl`, and add `
 
 | Call | What it does |
 |---|---|
-| `init(core, rom, state)` | Loads everything. Call once. Returns `false` on failure. All arguments have defaults. |
+| `init(core, rom, state, boot)` | Loads everything. Call once. Returns `false` on failure. All arguments have defaults. `boot` is the CSV of button presses (`data/zelda_boot.csv`) used to create the start state when `state` is missing or invalid. |
 | `reset()` | Restores the start state from memory and runs one frame. Clears the reward's tracking (visited screens, previous health). |
 | `step(buttons, frames = 1)` | Holds `buttons` for `frames` frames and returns `StepResult { float reward; bool done; }`. Stops early if Link dies. |
 | `is_done()` | True while the game is in its death sequence (game mode `0x11`). |

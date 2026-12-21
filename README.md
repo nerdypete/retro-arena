@@ -37,7 +37,7 @@ The repository does **not** include the emulator core or any game ROMs, so you n
 1. **The fceumm libretro core**, saved as `lib/fceumm_libretro.so`. Download a prebuilt Linux build from the libretro buildbot (`fceumm_libretro.so.zip`), or build it from source at [libretro/libretro-fceumm](https://github.com/libretro/libretro-fceumm).
 2. **A ROM you own**, saved as `roms/LegendofZelda.nes`.
 
-The first run plays through the title and file-select screens automatically and saves the result as `zelda_start.state`. Later runs, and every `reset()`, start from that save.
+The first run plays through the title and file-select screens automatically, using the button presses listed in `data/zelda_boot.csv`, and saves the result as `zelda_start.state`. Later runs, and every `reset()`, start from that save. If you edit the CSV, delete `zelda_start.state` so it's rebuilt.
 
 ## Build
 
@@ -75,7 +75,7 @@ Run from the project root, because the core, ROM and state paths are relative:
 ./build/nes_tests --gtest_filter='DecodeHealth*'  # one group
 ```
 
-Tests that need the ROM and core skip themselves if those files are missing. See [docs/testing.md](docs/testing.md).
+Tests that need the ROM and core skip themselves if those files are missing. See [docs/testing.md](docs/testing.md), which also covers code coverage.
 
 ## Documentation
 
@@ -103,6 +103,7 @@ include/      headers (NesCore, ZeldaGame, GameStreamer, window classes)
 src/          implementation, plus nes_live.cpp (the window program)
 tests/        GoogleTest tests, one file per class
 lib/          libretro.h (included); fceumm_libretro.so (you supply it)
+data/         zelda_boot.csv (the boot sequence's button presses)
 roms/         your ROMs (ignored by git)
 docs/         documentation
 ```

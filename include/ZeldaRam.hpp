@@ -1,21 +1,27 @@
+/// @file ZeldaRam.hpp
+/// @brief The Zelda RAM addresses, game-mode values and health constants.
+/// @see docs/zelda-ram-map.md for how well each address is verified.
 #pragma once
 #include "RamField.hpp"
+
+/// @brief RAM addresses that ZeldaGame reads, as RamField constants.
 namespace ZeldaRam {
     /// @name Zelda RAM addresses
-    /// Verified against this ROM by playing until death.
+    /// Only GAME_MODE, HEARTS and PARTIAL are verified against this ROM (by
+    /// playing until death); the rest are observed or unverified.
     /// @{
     constexpr RamField LEVEL        = {"level",      0x0010};  ///< 0 = overworld, 1..9 = dungeon
     constexpr RamField GAME_MODE    = {"game_mode",  0x0012};  ///< 0x05 = normal play, 0x11 = dying
     constexpr RamField SCREEN       = {"screen",     0x00EB};  ///< Current screen within the level
     constexpr RamField HEARTS       = {"hearts",     0x066F};  ///< hi nibble: containers-1, lo nibble: full hearts
-    constexpr RamField PARTIAL      = {"partial",           0x0670};  ///< 0x00 empty, 0x01-0x7F half, 0x80-0xF
+    constexpr RamField PARTIAL      = {"partial",           0x0670};  ///< Extra heart: 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
     constexpr RamField X            = {"x",          0x0070};  ///< Link's X coordinate on screen
     constexpr RamField Y            = {"y",          0x0084};  ///< Link's Y coordinate on screen
-    constexpr RamField DIR          = {"dir",        0x0098};  ///< Link's Direction on screen
-    constexpr RamField SWORD        = {"sword",      0x0657};  ///< Link's Sword ??? 
-    constexpr RamField BOMBS        = {"bombs",      0x0658};  ///< Link's BOMB(s) count
-    constexpr RamField RUPEES       = {"rupees",     0x066D};  ///< Link's RUPEE(s) count
-    constexpr RamField KEYS         = {"keys",       0x066E};  ///< Link's KEY(s) count
+    constexpr RamField DIR          = {"dir",        0x0098};  ///< Link's facing direction (1 right, 2 left, 4 down, 8 up)
+    constexpr RamField SWORD        = {"sword",      0x0657};  ///< Sword level (unverified)
+    constexpr RamField BOMBS        = {"bombs",      0x0658};  ///< Bomb count
+    constexpr RamField RUPEES       = {"rupees",     0x066D};  ///< Rupee count
+    constexpr RamField KEYS         = {"keys",       0x066E};  ///< Key count
     /// @}
 
     /// @name Object tables
@@ -31,15 +37,20 @@ namespace ZeldaRam {
     /// @}
 }
 
+/// @brief A named value of ZeldaRam::GAME_MODE.
 struct ModeField {
-    const char *name;
-    uint8_t mode;
+    const char *name;  ///< Short identifier, e.g. `"dying"`.
+    uint8_t mode;      ///< The GAME_MODE byte.
 };
 
+/// @brief Known values of ZeldaRam::GAME_MODE.
 namespace ZeldaMode {
-    constexpr ModeField    NORMAL      = {"normal",0x05};   ///< NORMAL value while Link is fine
+    constexpr ModeField    NORMAL      = {"normal",0x05};   ///< GAME_MODE value during normal play
     constexpr ModeField    DYING  = {"dying",0x11};    ///< GAME_MODE value while Link dies
 }
 
-const uint8_t PARTIAL_HEART = 0x7F;
-const uint8_t FULL_HEART    = 0xFF;
+/// @name ZeldaRam::PARTIAL values written by ZeldaGame::encode_health()
+/// @{
+const uint8_t PARTIAL_HEART = 0x7F;  ///< Extra heart is half full.
+const uint8_t FULL_HEART    = 0xFF;  ///< Extra heart is full.
+/// @}

@@ -1,3 +1,9 @@
+/// @file nes_live.cpp
+/// @brief Playable FLTK window for Zelda, with a live RAM panel.
+///
+/// Usage, from the project root: `nes_live [rom_path] [state_path]`.
+/// A 60 Hz timer (on_tick()) reads the keyboard, steps the game one frame,
+/// and redraws the image and the HUD text.
 #include <FL/Enumerations.H>
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
@@ -17,18 +23,20 @@
 #include "../include/ZeldaGame.hpp"
 #include "../include/ZeldaObjects.hpp"
 
-constexpr int VIEW_W = 512;  // 2x NES native 256
-constexpr int VIEW_H = 480;  // 2x NES native 240
-constexpr double FRAME_DT = 1.0 / 60.0;
+constexpr int VIEW_W = 512;  ///< Game view width: 2x NES native 256.
+constexpr int VIEW_H = 480;  ///< Game view height: 2x NES native 240.
+constexpr double FRAME_DT = 1.0 / 60.0;  ///< Timer interval in seconds (60 fps).
 
+/// Everything on_tick() needs, passed through FLTK's `void*` userdata.
 struct AppState {
-    ZeldaGame game;
-    NesCanvas* canvas = nullptr;
-    Fl_Multiline_Output* hud = nullptr;
-    std::unique_ptr<Fl_RGB_Image> base_img;
-    std::unique_ptr<Fl_Image> scaled_img;
+    ZeldaGame game;                           ///< The game being played.
+    NesCanvas* canvas = nullptr;              ///< Game view and keyboard input (owned by the window).
+    Fl_Multiline_Output* hud = nullptr;       ///< Side panel text (owned by the window).
+    std::unique_ptr<Fl_RGB_Image> base_img;   ///< Wraps game.frame() at native size.
+    std::unique_ptr<Fl_Image> scaled_img;     ///< base_img scaled to VIEW_W x VIEW_H.
 };
 
+/// @return Display name for a ZeldaRam::DIR value, or "-" if unknown.
 const char* dir_name(uint8_t dir) {
     switch (dir) {
         case 0x01: return "RIGHT";
@@ -39,6 +47,10 @@ const char* dir_name(uint8_t dir) {
     }
 }
 
+/// @brief One frame of the window: read buttons, step(), update HUD text and image.
+///
+/// Re-arms itself with Fl::repeat_timeout().
+/// @param userdata The AppState.
 void on_tick(void* userdata) {
     auto* app = static_cast<AppState*>(userdata);
 
@@ -116,6 +128,8 @@ void on_tick(void* userdata) {
     Fl::repeat_timeout(FRAME_DT, on_tick, userdata);
 }
 
+/// @brief Loads the game, builds the window and runs the FLTK loop.
+/// @return 1 if ZeldaGame::init() fails, otherwise FLTK's exit code.
 int main(int argc, char** argv) {
     // Usage: nes_live [rom_path] [state_path]   (run from the project root)
     const std::string rom_path   = argc > 1 ? argv[1] : "./roms/LegendofZelda.nes";

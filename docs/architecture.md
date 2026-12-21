@@ -48,7 +48,7 @@ Wraps one libretro core.
 
 Turns raw emulator state into Zelda concepts, and provides the RL interface.
 
-- `init()` loads the core, the ROM and the start state, and runs the boot sequence if there's no saved state.
+- `init()` loads the core, the ROM and the start state. If there's no valid saved state, it runs the boot sequence from `data/zelda_boot.csv` (rows of `buttons,frames`, e.g. `START,5`) and saves the result.
 - `reset()`, `step()`, `is_done()`, `set_render()`: the RL interface. See [rl-interface.md](rl-interface.md).
 - **Health:**
   - `get_health_halves()` and `get_max_health_halves()` read it.

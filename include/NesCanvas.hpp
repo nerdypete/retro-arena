@@ -18,12 +18,17 @@
 class NesCanvas : public Fl_Box {
 public:
     /// @brief Returns whether a RAM dump was requested, and clears the request.
+    /// @return true if a dump was requested since the last call. Nothing sets
+    ///         the request yet, so this is currently always false.
     bool consume_dump_request() {
         bool req = dump_requested_;
         dump_requested_ = false;
         return req;
     }
 
+    /// @brief Creates the canvas and lets it take keyboard focus.
+    /// @param x, y Position in the parent window.
+    /// @param w, h Size in pixels.
     NesCanvas(int x, int y, int w, int h) : Fl_Box(x, y, w, h) {
         set_visible_focus();
     }
@@ -41,6 +46,9 @@ public:
     /// @brief FLTK event handler: updates held/latched buttons on key events.
     ///
     /// Losing focus releases all buttons. X11 auto-repeat key-ups are ignored.
+    /// Clicking the canvas gives it focus.
+    /// @param event FLTK event type (FL_KEYDOWN, FL_KEYUP, ...).
+    /// @return 1 if the event was handled here, otherwise Fl_Box's result.
     int handle(int event) override {
         switch (event) {
             case FL_FOCUS:
@@ -108,10 +116,6 @@ private:
         }
 
         switch (ch) {
-            // case 'w': return (1 << RETRO_DEVICE_ID_JOYPAD_UP);
-            // case 's': return (1 << RETRO_DEVICE_ID_JOYPAD_DOWN);
-            // case 'a': return (1 << RETRO_DEVICE_ID_JOYPAD_LEFT);
-            // case 'd': return (1 << RETRO_DEVICE_ID_JOYPAD_RIGHT);
             case 'z':
             case 'k': return (1 << RETRO_DEVICE_ID_JOYPAD_B);
             case 'x':
