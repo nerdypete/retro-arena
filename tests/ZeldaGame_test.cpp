@@ -210,6 +210,41 @@ TEST(DecodeHealthTest, MaxFull){
     EXPECT_EQ(h.max_halves, 32);
 }
 
+// Expected bytes come from the hit-by-hit table in docs/zelda-ram-map.md
+// (e.g. 3 hearts = 22/FF, 2.5 = 22/7F), not from running encode_health.
+TEST(EncodeHealthTest, HandDerivedValues) {
+    struct Case { int halves; uint8_t low; uint8_t partial; };
+    const Case cases[] = {
+        {0,  0x0, 0x00},  // dead: both empty
+        {1,  0x0, 0x7F},  // half a heart
+        {2,  0x0, 0xFF},  // one full heart, held in the partial byte
+        {5,  0x2, 0x7F},  // 2.5 hearts
+        {6,  0x2, 0xFF},  // 3 hearts (the start)
+        {32, 0xF, 0xFF},  // 16 hearts, the most the nibble can hold
+    };
+    for (const Case& c : cases) {
+        const ZeldaGame::RawHealthBytes b = ZeldaGame::encode_health(c.halves);
+        EXPECT_EQ(b.hearts_low, c.low)    << "halves=" << c.halves;
+        EXPECT_EQ(b.partial,    c.partial) << "halves=" << c.halves;
+    }
+}
+
+TEST(EncodeHealthTest, NegativeIsDead) {
+    const ZeldaGame::RawHealthBytes b = ZeldaGame::encode_health(-3);
+    EXPECT_EQ(b.hearts_low, 0x0);
+    EXPECT_EQ(b.partial, 0x00);
+}
+
+TEST(EncodeHealthTest, RoundTripsThroughDecode) {
+    for (int halves = 0; halves <= 32; ++halves) {
+        const ZeldaGame::RawHealthBytes b = ZeldaGame::encode_health(halves);
+        // High nibble 0xF = 16 containers, so every value fits.
+        const ZeldaGame::HealthInfo h =
+            ZeldaGame::decode_health(static_cast<uint8_t>(0xF0 | b.hearts_low), b.partial);
+        EXPECT_EQ(h.current_halves, halves);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // hud_state() characterization tests: they record what hud_state() returned
 // before its refactor, so a later change can't alter it unnoticed.

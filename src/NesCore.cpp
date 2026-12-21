@@ -109,7 +109,7 @@ void NesCore::poke_ram(uint16_t memLocation, uint8_t newValue){
 
     uint8_t* ram = this->writeable_system_ram();
 
-    if(ram==nullptr){
+    if(!game_loaded_ || ram==nullptr){  // the core gives a pointer even before load_game()
         throw std::runtime_error("poke_ram: No Game Loaded!");
     }
 
@@ -124,7 +124,7 @@ uint8_t NesCore::peek_ram(uint16_t memLocation) const{
 
     const uint8_t * ram = this->system_ram();
 
-    if(ram==nullptr){
+    if(!game_loaded_ || ram==nullptr){  // the core gives a pointer even before load_game()
         throw std::runtime_error("peek_ram: No Game Loaded!");
     }
 

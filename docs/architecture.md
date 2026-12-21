@@ -112,14 +112,12 @@ Each step makes the next one easier. Keep the tests passing after every change.
 - Boot-script parsing is a pure function (`parse_boot_script()`, `include/BootScript.hpp`), tested without the emulator.
 - `hud_state()` reads RAM only through getters, including the object-slot tables (`ZeldaRam::OBJ_*`, `get_object()`). Characterization tests (`HudStateTest`) pin its output.
 
-### 1. Fill the test gaps
+### 1. Fill the test gaps ✅ done
 
-Small tests whose answers are already known:
-
-- `NesCore`: `peek_ram` / `poke_ram` throw `std::out_of_range` at `0x800`, and `std::runtime_error` before a game is loaded.
-- `encode_health`: the round trip `decode(encode(x)) == x`.
-- `set_health_halves`: clamps above the max and below 0, and keeps the container count.
-- Start-state getters: game mode `0x05`, screen `0x77`, level `0`.
+- `NesCore`: `peek_ram` / `poke_ram` throw `std::out_of_range` at `0x800`, and `std::runtime_error` when no game is loaded (`NesCoreTest`). Writing these found a bug: the core hands out a RAM pointer right after `init()`, so the "no game" check now also uses `game_loaded_`.
+- `encode_health`: hand-derived values and the round trip `decode(encode(x)) == x` (`EncodeHealthTest`).
+- `set_health_halves`: clamps above the max and below 0, and keeps the container count (`SetHealthReturnsClampedValue`).
+- Start-state getters: game mode `0x05`, screen `0x77`, level `0` (`HudStateTest.StartState`).
 
 ### 2. Extract `ZeldaMemory`
 
