@@ -68,9 +68,9 @@ namespace {
 }  // namespace
 
 
-/*—————————————————————————————————————————————————————————————————*/
-/*                               Emulator Control                  */
-/*—————————————————————————————————————————————————————————————————*/
+/*—————————————————————————————————————————————————————————————————————————————*/
+/*                               Emulator Control                              */
+/*—————————————————————————————————————————————————————————————————————————————*/
 
 bool ZeldaGame::init(const std::string& core_path,
                      const std::string& rom_path,
@@ -198,9 +198,9 @@ ZeldaGame::StepResult ZeldaGame::step(uint16_t buttons, int frames) {
     return r;
 }
 
-/*—————————————————————————————————————————————————————————————————*/
-/*                               Game Logic                        */
-/*—————————————————————————————————————————————————————————————————*/
+/*—————————————————————————————————————————————————————————————————————————————*/
+/*                               Game Logic                                    */
+/*—————————————————————————————————————————————————————————————————————————————*/
 
 float ZeldaGame::compute_reward() {
     float reward = 0.0f;
@@ -267,9 +267,9 @@ ZeldaGame::ZeldaHudState ZeldaGame::hud_state() const {
     return s;
 }
 
-/*—————————————————————————————————————————————————————————————————*/
-/*                               Decoders                          */
-/*—————————————————————————————————————————————————————————————————*/
+/*—————————————————————————————————————————————————————————————————————————————*/
+/*                                   Decoders                                  */
+/*—————————————————————————————————————————————————————————————————————————————*/
 ZeldaGame::HealthInfo ZeldaGame::decode_health(uint8_t hearts, uint8_t partial) {
     const int containers  = high_nibble(hearts) + 1;
     const int full_hearts = low_nibble(hearts);
@@ -308,9 +308,6 @@ int ZeldaGame::partial_to_halves(uint8_t partial){
     else return 2;                      // full
 }
 
-
-
-
 // Utility Functions
 int ZeldaGame::high_nibble(uint8_t value){
         
@@ -321,9 +318,9 @@ int ZeldaGame::low_nibble(uint8_t value) {
     return value & 0x0F;
 }
 
-/*—————————————————————————————————————————————————————————————————*/
-/*                               Memory Access                     */
-/*—————————————————————————————————————————————————————————————————*/
+/*—————————————————————————————————————————————————————————————————————————————*/
+/*                               Memory Access                                 */
+/*—————————————————————————————————————————————————————————————————————————————*/
 
 /*
 *    Core Memory function. 
@@ -401,18 +398,4 @@ int ZeldaGame::get_sword()      const { return read(ZeldaRam::SWORD); }
 int ZeldaGame::get_bombs()      const { return read(ZeldaRam::BOMBS); }
 int ZeldaGame::get_rupees()     const { return read(ZeldaRam::RUPEES); }
 int ZeldaGame::get_keys()       const { return read(ZeldaRam::KEYS); }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
