@@ -249,7 +249,8 @@ private:
     /// @brief Reads @p field, offset by @p slot for the object tables.
     /// @return The byte at `field.address + slot`.
     uint8_t read(const RamField& field, uint8_t slot = 0) const;
-
+    /// @brief Writes @p value to @p RamField.address&, offset by @p slot
+    void write(const RamField& field, uint8_t value, uint8_t slot = 0);
     /// @name Health decoding helpers
     /// @{
 
@@ -260,6 +261,10 @@ private:
     static int high_nibble(uint8_t hearts);
     /// @return Bits 0..3 of @p hearts.
     static int low_nibble(uint8_t hearts);
+    
+    /// @brief Byte for ZeldaRam::PARTIAL holding @p halves_in_heart half-hearts.
+    /// @return 0x00 (0 or less), PARTIAL_HEART (1) or FULL_HEART (2 or more).
+    static uint8_t halves_to_partial(int halves_in_heart);
     /// @}
 
 };

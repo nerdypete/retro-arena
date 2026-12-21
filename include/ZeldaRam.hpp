@@ -3,6 +3,7 @@
 /// @see docs/zelda-ram-map.md for how well each address is verified.
 #pragma once
 #include "RamField.hpp"
+#include <cstdint>
 
 /// @brief RAM addresses that ZeldaGame reads, as RamField constants.
 namespace ZeldaRam {
@@ -14,7 +15,7 @@ namespace ZeldaRam {
     constexpr RamField GAME_MODE    = {"game_mode",  0x0012};  ///< 0x05 = normal play, 0x11 = dying
     constexpr RamField SCREEN       = {"screen",     0x00EB};  ///< Current screen within the level
     constexpr RamField HEARTS       = {"hearts",     0x066F};  ///< hi nibble: containers-1, lo nibble: full hearts
-    constexpr RamField PARTIAL      = {"partial",           0x0670};  ///< Extra heart: 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
+    constexpr RamField PARTIAL      = {"partial",    0x0670};  ///< Extra heart: 0x00 empty, 0x01-0x7F half, 0x80-0xFF full
     constexpr RamField X            = {"x",          0x0070};  ///< Link's X coordinate on screen
     constexpr RamField Y            = {"y",          0x0084};  ///< Link's Y coordinate on screen
     constexpr RamField DIR          = {"dir",        0x0098};  ///< Link's facing direction (1 right, 2 left, 4 down, 8 up)
